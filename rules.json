@@ -1,0 +1,144 @@
+{
+  "active_pads": ["25", "34", "118", "146", "154", "166", "217"],
+  "category_rules": [
+    {
+      "name": "СИБИНТЕК",
+      "target_subfolder": "400_Perform Services/СИБИНТЕК",
+      "auto_number": true,
+      "keywords": ["сибинтек", "киусс", "доступ партии", "well online"],
+      "extensions": []
+    },
+    {
+      "name": "ИГиРГИ/HOR",
+      "target_subfolder": "400_Perform Services/ИГиРГИ/HOR",
+      "keywords": ["igirgi_hor", "игирги_hor", "_hor_", "hor_rt", "hor-rt", "hor report"],
+      "extensions": []
+    },
+    {
+      "name": "ИГиРГИ/BS",
+      "target_subfolder": "400_Perform Services/ИГиРГИ/BS",
+      "keywords": ["igirgi_bs", "игирги_bs", "_bs_", "bs report", "игирги bs"],
+      "extensions": []
+    },
+    {
+      "name": "с куста/BS",
+      "target_subfolder": "400_Perform Services/с куста/BS",
+      "keywords": ["с куста bs", "с_куста_bs", "s-kusta-bs", "kusta_bs"],
+      "extensions": []
+    },
+    {
+      "name": "с куста/HOR",
+      "target_subfolder": "400_Perform Services/с куста/HOR",
+      "keywords": ["с куста hor", "с_куста_hor", "s-kusta-hor", "kusta_hor"],
+      "extensions": []
+    },
+    {
+      "name": "с куста/Pilot",
+      "target_subfolder": "400_Perform Services/с куста/Pilot",
+      "keywords": ["с куста pilot", "с_куста_pilot", "kusta_pilot", "pilot"],
+      "extensions": []
+    },
+    {
+      "name": "с куста/TR",
+      "target_subfolder": "400_Perform Services/с куста/TR",
+      "keywords": ["с куста tr", "с_куста_tr", "kusta_tr", "tr_"],
+      "extensions": []
+    },
+    {
+      "name": "Tool Test",
+      "target_subfolder": "400_Perform Services/Tool Test",
+      "append_run_subfolder": "Рейс_{run}",
+      "auto_number": true,
+      "keywords": ["tool test", "tool_test", "tool-test"],
+      "extensions": []
+    },
+    {
+      "name": "TFO",
+      "target_subfolder": "400_Perform Services/TFO",
+      "append_run_subfolder": "Рейс_{run}",
+      "auto_number": true,
+      "keywords": ["tfo"],
+      "extensions": []
+    },
+    {
+      "name": "WinPul",
+      "target_subfolder": "400_Perform Services/WinPul",
+      "append_run_subfolder": "Рейс_{run}",
+      "auto_number": true,
+      "keywords": ["winpul", "win pul", "win_pul"],
+      "extensions": []
+    },
+    {
+      "name": "EMS Interfield/Backload",
+      "target_subfolder": "400_Perform Services/EMS Interfield/Backload",
+      "keywords": ["ems", "backload", "interfield"],
+      "extensions": []
+    },
+    {
+      "name": "DDR",
+      "target_subfolder": "300_Drilling/DDR",
+      "keywords": ["ddr", "daily drilling"],
+      "extensions": ["pdf", "doc", "docx", "xlsx", "xls"]
+    },
+    {
+      "name": "Survey",
+      "target_subfolder": "200_Geology/Survey",
+      "keywords": ["survey", "инклинометр", "сюрвей"],
+      "extensions": ["pdf", "xlsx", "xls", "csv", "txt"]
+    },
+    {
+      "name": "Actual BHA",
+      "target_subfolder": "300_Drilling/BHA/Actual BHA",
+      "keywords": ["actual bha", "actual_bha", "фактический кнбк"],
+      "extensions": []
+    },
+    {
+      "name": "BHA Reports",
+      "target_subfolder": "300_Drilling/BHA/BHA Reports",
+      "keywords": ["bha report", "bha_report", "отчет кнбк", "кнбк"],
+      "extensions": []
+    },
+    {
+      "name": "Drilling Parameters",
+      "target_subfolder": "300_Drilling/Drilling Parameters",
+      "keywords": ["drilling parameters", "drilling_parameters", "параметры бурения"],
+      "extensions": ["xlsx", "xls", "csv", "pdf"]
+    },
+    {
+      "name": "JPR/MPR",
+      "target_subfolder": "300_Drilling/JPR/MPR",
+      "keywords": ["jpr", "mpr"],
+      "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
+      "name": "Assets",
+      "target_subfolder": "100_General/Assets",
+      "keywords": ["assets", "asset list", "опись"],
+      "extensions": ["xlsx", "xls", "csv", "docx", "pdf"]
+    },
+    {
+      "name": "Fishing",
+      "target_subfolder": "300_Drilling/Fishing",
+      "keywords": ["fishing", "ловвильн", "fish_"],
+      "extensions": ["pdf", "docx", "xlsx", "xls"]
+    },
+    {
+      "name": "Spread Sheet",
+      "target_subfolder": "500_Reports/Spread Sheet",
+      "keywords": ["spread sheet", "spreadsheet", "spread_sheet"],
+      "extensions": ["xlsx", "xls", "csv"]
+    },
+    {
+      "name": "Bit Reports",
+      "target_subfolder": "300_Drilling/Bit Reports",
+      "keywords": ["bit report", "bit_report", "долот"],
+      "extensions": ["pdf", "xlsx", "xls", "docx"]
+    },
+    {
+      "name": "ADI",
+      "target_subfolder": "500_Reports/ADI",
+      "keywords": ["adi"],
+      "extensions": ["xlsx", "xls", "csv", "pdf"]
+    }
+  ]
+}
