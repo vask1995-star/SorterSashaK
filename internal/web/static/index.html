@@ -174,6 +174,79 @@
   .statusbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: #191919; border-top: 1px solid #2c2c2c; color: #8a8a8a; font-size: 11.5px; }
   .clear { background: none; border: none; color: #9a9a9a; font: inherit; font-size: 11px; cursor: pointer; padding: 0; }
   .clear:hover { color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .btn.help {
+    background: rgba(255, 255, 255, .06);
+    border-color: rgba(255, 77, 77, .5);
+    color: #ffe6e3;
+    padding: 7px 13px;
+  }
+  .btn.help:hover:not(:disabled) { background: rgba(255, 77, 77, .18); border-color: var(--accent); }
+  body.modal-open { overflow: hidden; }
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(18, 3, 3, .74);
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay[hidden] { display: none; }
+  .modal {
+    width: min(780px, 100%); max-height: 88vh;
+    display: flex; flex-direction: column;
+    color: #f1e5e3;
+    background: linear-gradient(165deg, #2a1210 0%, #1a0808 55%, #150505 100%);
+    border: 1px solid rgba(255, 77, 77, .34);
+    border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .06);
+    animation: modalIn .16s ease-out;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+  .modal-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid rgba(255, 77, 77, .2);
+    background: linear-gradient(180deg, rgba(255, 77, 77, .08), transparent);
+  }
+  .modal-eyebrow { font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #ff9a96; }
+  .modal-head h2 { margin: 4px 0 0; font-size: 19px; font-weight: 600; letter-spacing: .2px; }
+  .modal-close {
+    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 77, 77, .3);
+    color: #ffd9d6; font-size: 20px; line-height: 1; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .modal-close:hover { background: rgba(255, 77, 77, .25); color: #fff; }
+  .modal-body { padding: 18px 22px 6px; overflow-y: auto; font-size: 13px; line-height: 1.65; color: #ddcdca; }
+  .modal-body::-webkit-scrollbar { width: 10px; }
+  .modal-body::-webkit-scrollbar-thumb { background: #4a2a28; border-radius: 6px; }
+  .modal-body::-webkit-scrollbar-track { background: #1a0808; }
+  .help-section + .help-section { margin-top: 18px; }
+  .help-section h3 {
+    margin: 0 0 8px; font-size: 12px; font-weight: 700;
+    letter-spacing: 1.1px; text-transform: uppercase; color: #ffb3ae;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .help-section h3::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--accent); }
+  .modal-body p { margin: 0 0 8px; }
+  .modal-body ol, .modal-body ul { margin: 0; padding-left: 20px; }
+  .modal-body li { margin: 6px 0; }
+  .modal-body li::marker { color: var(--accent); font-weight: 700; }
+  .modal-body strong { color: #fff3f1; font-weight: 600; }
+  .help-item { padding: 9px 12px; border-radius: 9px; background: rgba(255, 255, 255, .04); border-left: 2px solid rgba(255, 77, 77, .5); margin-top: 8px; }
+  .help-item b { color: #fff3f1; }
+  .chip {
+    display: inline-block; padding: 0 6px; border-radius: 5px;
+    font-size: 12px; color: #ffd9d6; white-space: nowrap;
+    background: rgba(255, 77, 77, .14); border: 1px solid rgba(255, 77, 77, .32);
+  }
+  .chip.mono { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 11.5px; }
+  .modal-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 13px 22px; border-top: 1px solid rgba(255, 77, 77, .2); background: rgba(0, 0, 0, .22);
+  }
+  .modal-note { font-size: 11px; color: #a58e8a; }
+  .modal-foot .btn.primary { width: auto; margin: 0; padding: 10px 22px; }
   @media (max-width: 940px) {
     .layout { grid-template-columns: 1fr; }
     .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -191,7 +264,10 @@
       <div class="brand-sub">Автоматическое распределение документации по скважинам</div>
     </div>
   </div>
-  <div class="engineer">Разработчик: Кокорин Александр</div>
+  <div class="header-right">
+    <button class="btn help" id="helpBtn" type="button">? Инструкция</button>
+    <div class="engineer">Разработчик: Кокорин Александр</div>
+  </div>
 </header>
 
 <main>
@@ -261,6 +337,56 @@
     </section>
   </div>
 </main>
+
+<div class="modal-overlay" id="helpModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">ООО «БурСервис»</div>
+        <h2 id="helpTitle">Инструкция по работе</h2>
+      </div>
+      <button class="modal-close" id="helpClose" type="button" aria-label="Закрыть">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <section class="help-section">
+        <h3>Назначение программы</h3>
+        <p>Программа автоматически сортирует письма Outlook (<span class="chip mono">.msg</span>, <span class="chip mono">.eml</span>) и буровую документацию по папкам скважин в Nextcloud. Маршруты раскладки определяются правилами из <span class="chip mono">rules.json</span>, а куст и скважина распознаются по имени файла.</p>
+      </section>
+
+      <section class="help-section">
+        <h3>Порядок работы</h3>
+        <ol>
+          <li>Укажите <strong>Базовый каталог скважин</strong> — папку, внутри которой лежат каталоги <span class="chip mono">Well ...</span>, и нажмите <span class="chip">Скан скважин</span>.</li>
+          <li>Укажите <strong>Входящую папку</strong> с новыми письмами и документами — удобнее всего через кнопку <span class="chip">Обзор...</span>.</li>
+          <li>При необходимости отредактируйте <strong>Активные кусты</strong> (номера через запятую) и нажмите <span class="chip">Сохранить кусты</span>.</li>
+          <li>Сначала запустите в <strong>Тестовом режиме (Dry Run)</strong> и проверьте маршруты в журнале. Затем снимите галочку и нажмите <span class="chip">Запустить распределение</span>.</li>
+        </ol>
+      </section>
+
+      <section class="help-section">
+        <h3>Умная обработка файлов</h3>
+        <div class="help-item">
+          <b>Защита от дубликатов (MD5).</b> Файлы с идентичным содержимым пропускаются со статусом <span class="chip mono">SKIPPED</span> — копии не создаются.
+        </div>
+        <div class="help-item">
+          <b>Автонумерация (<span class="chip mono">1_</span>, <span class="chip mono">2_</span>...).</b> В папках <span class="chip">Tool Test</span>, <span class="chip">СИБИНТЕК</span>, <span class="chip">TFO</span> и <span class="chip">WinPul</span> письма автоматически нумеруются по порядку поступления.
+        </div>
+        <div class="help-item">
+          <b>Привязка к кусту.</b> Письма без номера скважины (например, КИУСС по кусту) направляются в последнюю активную скважину этого куста.
+        </div>
+        <div class="help-item">
+          <b>Карантин (<span class="chip mono">_UNRESOLVED</span>).</b> Нераспознанные файлы изолируются в подпапку <span class="chip mono">_UNRESOLVED</span> внутри входящей папки и не попадают в рабочие ветки.
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-foot">
+      <span class="modal-note">Маршруты и категории настраиваются в rules.json</span>
+      <button class="btn primary" id="helpOk" type="button">Понятно</button>
+    </div>
+  </div>
+</div>
 
 <script>
   const el = (id) => document.getElementById(id);
@@ -503,6 +629,27 @@
     el('console').innerHTML = '<div class="empty" id="consoleEmpty">Журнал очищен.</div>';
     updateCounters([]);
     setStatus('Готово');
+  });
+
+  const helpModal = el('helpModal');
+  function openHelp() {
+    helpModal.hidden = false;
+    document.body.classList.add('modal-open');
+    el('helpOk').focus();
+  }
+  function closeHelp() {
+    helpModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  el('helpOk').addEventListener('click', closeHelp);
+  helpModal.addEventListener('click', (event) => {
+    if (event.target === helpModal) closeHelp();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !helpModal.hidden) closeHelp();
   });
 
   window.addEventListener('DOMContentLoaded', () => loadState(false));
