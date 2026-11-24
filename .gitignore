@@ -1,0 +1,26 @@
+# binaries
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# test / coverage
+*.test
+*.out
+coverage.*
+
+# local data & backups
+/backups/
+/data/
+*.db
+*.sqlite
+*.log
+
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
