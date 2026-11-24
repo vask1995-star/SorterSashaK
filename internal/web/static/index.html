@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ООО «БурСервис» • Центр сопровождения бурения</title>
+<style>
+  :root {
+    --crimson: #200505;
+    --accent: #FF4D4D;
+    --accent-dark: #c62f2f;
+    --bg: #f5f1ef;
+    --panel: #ffffff;
+    --line: #e3d9d4;
+    --text: #2a1b18;
+    --muted: #7d6b66;
+    --console: #1e1e1e;
+    --dry: #DCDCAA;
+    --moved: #4EC9B0;
+    --skipped: #888888;
+    --quarantine: #FF8C00;
+    --error: #F44747;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Roboto', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--crimson);
+    color: #fff;
+    border-bottom: 3px solid var(--accent);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 6px 18px rgba(32, 5, 5, .22);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 38px; height: 38px; flex: 0 0 38px;
+    border-radius: 9px;
+    background: radial-gradient(circle at 30% 25%, var(--accent), #8f1d1d 70%);
+    display: grid; place-items: center;
+    font-weight: 700; letter-spacing: .5px; font-size: 15px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+  }
+  .brand-title { font-size: 16px; font-weight: 600; letter-spacing: .2px; }
+  .brand-sub { font-size: 11.5px; color: #e7c9c6; margin-top: 2px; letter-spacing: .5px; text-transform: uppercase; }
+  .engineer {
+    font-size: 12.5px; color: #f3dedb;
+    border: 1px solid rgba(255, 77, 77, .45);
+    background: rgba(255, 77, 77, .12);
+    border-radius: 999px;
+    padding: 7px 14px;
+    white-space: nowrap;
+  }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 20px 34px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 2px 10px rgba(60, 25, 20, .05);
+  }
+  .card + .card { margin-top: 14px; }
+  .card-title {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--accent); }
+  label.field { display: block; margin-bottom: 12px; }
+  label.field:last-of-type { margin-bottom: 0; }
+  .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  input[type="text"] {
+    width: 100%; padding: 9px 11px;
+    border: 1px solid #d9cdc8; border-radius: 8px;
+    font: inherit; color: var(--text); background: #fcfaf9;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type="text"]:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(255, 77, 77, .16);
+    background: #fff;
+  }
+  .row { display: flex; gap: 8px; }
+  .row > input { flex: 1 1 auto; min-width: 0; }
+  .btn {
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    border-radius: 8px; padding: 9px 14px;
+    border: 1px solid #d6c9c4; background: #fff; color: #4a3430;
+    cursor: pointer; white-space: nowrap;
+    transition: background .15s, border-color .15s, transform .05s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { background: #f8f0ee; border-color: #c9b6b0; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.accent { border-color: rgba(255, 77, 77, .55); color: var(--accent-dark); background: #fff5f4; }
+  .btn.accent:hover:not(:disabled) { background: #ffe9e7; }
+  .btn.primary {
+    width: 100%; margin-top: 14px; padding: 12px 16px;
+    font-size: 13.5px; letter-spacing: .3px;
+    color: #fff; border: 1px solid #b52a2a;
+    background: linear-gradient(180deg, #ff5b5b, #d83232);
+    box-shadow: 0 4px 12px rgba(216, 50, 50, .28);
+  }
+  .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff6a6a, #c62f2f); }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; margin-top: 12px;
+    border: 1px dashed #dfd2cc; border-radius: 8px; background: #fdfbfa;
+  }
+  .switch { display: flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; font-size: 13px; }
+  .switch input { appearance: none; width: 38px; height: 21px; border-radius: 999px; background: #cfc2bd; position: relative; cursor: pointer; transition: background .18s; margin: 0; flex: 0 0 38px; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .18s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked { background: #2f9e7f; }
+  .switch input:checked::after { transform: translateX(17px); }
+  .switch-hint { font-size: 11px; color: var(--muted); }
+  .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
+  .metric {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; border-top: 3px solid #ddd0ca; min-width: 0;
+  }
+  .metric-label { font-size: 10.5px; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metric-value { font-size: 22px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .metric.total { border-top-color: #8b6f68; }
+  .metric.moved { border-top-color: var(--moved); }
+  .metric.skipped { border-top-color: #999; }
+  .metric.quarantine { border-top-color: var(--quarantine); }
+  .metric.error { border-top-color: var(--error); }
+  .metric.moved .metric-value { color: #2b8a76; }
+  .metric.quarantine .metric-value { color: #b96500; }
+  .metric.error .metric-value { color: #c22b2b; }
+  .console-card { background: var(--console); border: 1px solid #2c2c2c; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .console-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; background: #252526; border-bottom: 1px solid #333;
+    color: #cfcfcf; font-size: 11.5px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .console-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--moved); box-shadow: 0 0 8px rgba(78, 201, 176, .7); display: inline-block; margin-right: 7px; }
+  .console { height: 380px; overflow-y: auto; padding: 10px 12px 14px; font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.55; color: #d4d4d4; }
+  .console::-webkit-scrollbar { width: 10px; }
+  .console::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 6px; }
+  .console::-webkit-scrollbar-track { background: #1a1a1a; }
+  .line { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.035); }
+  .line .time { color: #6f6f6f; flex: 0 0 auto; }
+  .line .body { flex: 1 1 260px; min-width: 0; word-break: break-word; }
+  .line .file { color: #dcdcdc; }
+  .line .path { color: #9c9c9c; }
+  .line .note { color: #bdbdbd; }
+  .badge {
+    display: inline-block; flex: 0 0 auto; min-width: 74px; text-align: center;
+    padding: 0 7px; border-radius: 4px; font-weight: 700; font-size: 10.5px; letter-spacing: .6px;
+    line-height: 18px; background: rgba(255,255,255,.07);
+  }
+  .badge.dry-run { color: var(--dry); }
+  .badge.moved { color: var(--moved); }
+  .badge.skipped { color: var(--skipped); }
+  .badge.quarantine { color: var(--quarantine); }
+  .badge.error { color: var(--error); }
+  .badge.info { color: #9cdcfe; }
+  .empty { color: #7a7a7a; font-style: italic; padding: 6px 2px; }
+  .statusbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: #191919; border-top: 1px solid #2c2c2c; color: #8a8a8a; font-size: 11.5px; }
+  .clear { background: none; border: none; color: #9a9a9a; font: inherit; font-size: 11px; cursor: pointer; padding: 0; }
+  .clear:hover { color: var(--accent); }
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 1fr; }
+    .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .metric.total { grid-column: span 2; }
+    .console { height: 300px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">БС</div>
+    <div>
+      <div class="brand-title">ООО «БурСервис» • Центр сопровождения бурения</div>
+      <div class="brand-sub">Автоматическое распределение документации по скважинам</div>
+    </div>
+  </div>
+  <div class="engineer">Инженер: Кокорин Александр</div>
+</header>
+
+<main>
+  <div class="layout">
+    <section>
+      <div class="card">
+        <h2 class="card-title">Каталоги</h2>
+        <label class="field">
+          <span class="field-label">Базовый каталог скважин</span>
+          <div class="row">
+            <input type="text" id="baseRoot" placeholder="C:\...\NEXTCLOUD" spellcheck="false">
+            <button class="btn accent" id="scanBtn" type="button">Скан скважин</button>
+          </div>
+        </label>
+        <label class="field">
+          <span class="field-label">Входящая папка</span>
+          <div class="row">
+            <input type="text" id="incomingDir" placeholder="C:\...\Входящие" spellcheck="false">
+            <button class="btn" id="browseBtn" type="button">Обзор...</button>
+          </div>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Параметры распределения</h2>
+        <label class="field">
+          <span class="field-label">Активные кустовые площадки (через запятую)</span>
+          <div class="row">
+            <input type="text" id="activePads" placeholder="например: 101, 102, 103" spellcheck="false">
+            <button class="btn accent" id="padsBtn" type="button">Сохранить кусты</button>
+          </div>
+        </label>
+        <div class="switch-row">
+          <span class="switch">
+            <input type="checkbox" id="dryRun" checked>
+            <span>Тестовый режим (Dry Run)</span>
+          </span>
+          <span class="switch-hint">файлы не перемещаются</span>
+        </div>
+        <button class="btn" id="reloadBtn" type="button" style="width:100%;margin-top:10px;">Перечитать rules.json</button>
+        <button class="btn primary" id="runBtn" type="button">Запустить распределение</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="summary">
+        <div class="metric total"><div class="metric-label">Total</div><div class="metric-value" id="mTotal">0</div></div>
+        <div class="metric moved"><div class="metric-label">Moved / Preview</div><div class="metric-value" id="mMoved">0</div></div>
+        <div class="metric skipped"><div class="metric-label">Skipped</div><div class="metric-value" id="mSkipped">0</div></div>
+        <div class="metric quarantine"><div class="metric-label">Quarantine</div><div class="metric-value" id="mQuarantine">0</div></div>
+        <div class="metric error"><div class="metric-label">Errors</div><div class="metric-value" id="mErrors">0</div></div>
+      </div>
+
+      <div class="console-card">
+        <div class="console-head">
+          <span><span class="dot"></span>Журнал операций</span>
+          <span id="wellsInfo">скважины: — · кусты: — · правила: —</span>
+        </div>
+        <div class="console" id="console">
+          <div class="empty" id="consoleEmpty">Журнал пуст. Загрузите состояние или запустите распределение.</div>
+        </div>
+        <div class="statusbar">
+          <span id="statusText">Готово</span>
+          <button class="clear" id="clearBtn" type="button">Очистить журнал</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const el = (id) => document.getElementById(id);
+  const STATE = { pads: [], busy: false };
+
+  function nowTime() {
+    return new Date().toLocaleTimeString('ru-RU', { hour12: false });
+  }
+
+  function setStatus(text) {
+    el('statusText').textContent = text;
+  }
+
+  function badgeClass(status) {
+    return String(status || '').toLowerCase().replace(/_/g, '-');
+  }
+
+  function logLine(status, body, note) {
+    const empty = el('consoleEmpty');
+    if (empty) empty.remove();
+
+    const line = document.createElement('div');
+    line.className = 'line';
+
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.textContent = nowTime();
+
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + badgeClass(status);
+    badge.textContent = status;
+
+    const bodyEl = document.createElement('span');
+    bodyEl.className = 'body';
+    bodyEl.innerHTML = body;
+    if (note) {
+      const noteEl = document.createElement('span');
+      noteEl.className = 'note';
+      noteEl.textContent = ' ' + note;
+      bodyEl.appendChild(noteEl);
+    }
+
+    line.append(time, badge, bodyEl);
+    const consoleEl = el('console');
+    consoleEl.appendChild(line);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function api(path, body, method) {
+    const options = { method: method || (body === undefined ? 'GET' : 'POST'), headers: {} };
+    if (body !== undefined) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    const res = await fetch(path, options);
+    const text = await res.text();
+    let data = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch (_) { data = { raw: text }; }
+    }
+    if (!res.ok) {
+      throw new Error((data && data.error) || ('HTTP ' + res.status));
+    }
+    return data;
+  }
+
+  function setBusy(busy, label) {
+    STATE.busy = busy;
+    ['scanBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'runBtn'].forEach((id) => {
+      el(id).disabled = busy;
+    });
+    if (busy) setStatus(label || 'Выполняется...');
+  }
+
+  function updateCounters(results) {
+    const counters = { total: 0, moved: 0, skipped: 0, quarantine: 0, errors: 0 };
+    (results || []).forEach((r) => {
+      counters.total += 1;
+      const s = String(r.Status || '').toUpperCase();
+      if (s === 'MOVED' || s === 'DRY-RUN') counters.moved += 1;
+      else if (s === 'SKIPPED') counters.skipped += 1;
+      else if (s === 'QUARANTINE') counters.quarantine += 1;
+      else if (s === 'ERROR') counters.errors += 1;
+    });
+    el('mTotal').textContent = counters.total;
+    el('mMoved').textContent = counters.moved;
+    el('mSkipped').textContent = counters.skipped;
+    el('mQuarantine').textContent = counters.quarantine;
+    el('mErrors').textContent = counters.errors;
+  }
+
+  function updateInfo(state) {
+    el('wellsInfo').textContent = 'скважины: ' + (state.wells_count || 0) +
+      ' · кусты: ' + (state.pads_count || 0) +
+      ' · правила: ' + (state.rules_count || 0);
+  }
+
+  function applyState(state) {
+    if (!state) return;
+    if (state.settings) {
+      el('baseRoot').value = state.settings.base_wells_root || '';
+      el('incomingDir').value = state.settings.last_incoming_dir || '';
+    }
+    STATE.pads = state.active_pads || [];
+    el('activePads').value = STATE.pads.join(', ');
+    updateInfo(state);
+  }
+
+  function resultBody(r) {
+    const target = r.TargetPath ? ' <span class="path">→ ' + escapeHtml(r.TargetPath) + '</span>' : '';
+    return '<span class="file">' + escapeHtml(r.FileName) + '</span>' +
+      (r.WellID ? ' <span class="path">[' + escapeHtml(r.WellID) + ']</span>' : '') + target;
+  }
+
+  async function loadState(silent) {
+    try {
+      const state = await api('/api/state');
+      applyState(state);
+      if (!silent) {
+        logLine('INFO', 'Состояние загружено', 'скважин: ' + (state.wells_count || 0) + ', правил: ' + (state.rules_count || 0));
+        setStatus('Готово');
+      }
+    } catch (err) {
+      logLine('ERROR', 'Не удалось загрузить состояние', err.message);
+      setStatus('Ошибка загрузки состояния');
+    }
+  }
+
+  async function scanWells() {
+    if (STATE.busy) return;
+    setBusy(true, 'Сканирование скважин...');
+    try {
+      const state = await api('/api/scan', { base_wells_root: el('baseRoot').value.trim() });
+      applyState(state);
+      logLine('MOVED', 'Скан завершён', 'скважин: ' + (state.wells_count || 0) + ', кустов: ' + (state.pads_count || 0));
+      setStatus('Скан скважин завершён');
+    } catch (err) {
+      logLine('ERROR', 'Ошибка сканирования', err.message);
+      setStatus('Ошибка сканирования');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function browseFolder() {
+    if (STATE.busy) return;
+    setBusy(true, 'Открытие проводника...');
+    try {
+      const res = await api('/api/browse', {});
+      if (res && res.path) {
+        el('incomingDir').value = res.path;
+        logLine('INFO', 'Выбрана входящая папка', res.path);
+      } else {
+        logLine('SKIPPED', 'Выбор папки отменён');
+      }
+      setStatus('Готово');
+    } catch (err) {
+      logLine('ERROR', 'Не удалось открыть проводник', err.message);
+      setStatus('Ошибка выбора папки');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function savePads() {
+    if (STATE.busy) return;
+    const pads = el('activePads').value.split(',').map((p) => p.trim()).filter(Boolean);
+    setBusy(true, 'Сохранение кустов...');
+    try {
+      const res = await api('/api/pads', { active_pads: pads });
+      STATE.pads = res.active_pads || [];
+      el('activePads').value = STATE.pads.join(', ');
+      logLine('MOVED', 'Список кустов сохранён', STATE.pads.join(', ') || 'список пуст');
+      setStatus('Кусты сохранены');
+    } catch (err) {
+      logLine('ERROR', 'Ошибка сохранения кустов', err.message);
+      setStatus('Ошибка сохранения');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reloadRules() {
+    if (STATE.busy) return;
+    setBusy(true, 'Перечитывание rules.json...');
+    try {
+      const res = await api('/api/reload', {});
+      logLine('INFO', 'rules.json перечитан', 'правил: ' + (res.rules_count || 0) + ', кустов: ' + (res.active_pads || []).length);
+      const state = await api('/api/state');
+      applyState(state);
+      setStatus('Правила обновлены');
+    } catch (err) {
+      logLine('ERROR', 'Ошибка чтения rules.json', err.message);
+      setStatus('Ошибка чтения правил');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runDispatch() {
+    if (STATE.busy) return;
+    const dryRun = el('dryRun').checked;
+    setBusy(true, dryRun ? 'Тестовый прогон...' : 'Распределение файлов...');
+    const started = Date.now();
+    try {
+      const results = await api('/api/run', {
+        base_wells_root: el('baseRoot').value.trim(),
+        incoming_dir: el('incomingDir').value.trim(),
+        dry_run: dryRun,
+      });
+      const list = Array.isArray(results) ? results : [];
+      if (!list.length) {
+        logLine('SKIPPED', 'Файлы для обработки не найдены');
+      }
+      list.forEach((r) => logLine(r.Status, resultBody(r), r.Message));
+      updateCounters(list);
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      logLine('INFO', 'Прогон завершён' + (dryRun ? ' (тестовый режим)' : ''), 'файлов: ' + list.length + ' · ' + seconds + ' с');
+      setStatus('Готово · обработано: ' + list.length);
+    } catch (err) {
+      logLine('ERROR', 'Ошибка распределения', err.message);
+      setStatus('Ошибка распределения');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  el('scanBtn').addEventListener('click', scanWells);
+  el('browseBtn').addEventListener('click', browseFolder);
+  el('padsBtn').addEventListener('click', savePads);
+  el('reloadBtn').addEventListener('click', reloadRules);
+  el('runBtn').addEventListener('click', runDispatch);
+  el('clearBtn').addEventListener('click', () => {
+    el('console').innerHTML = '<div class="empty" id="consoleEmpty">Журнал очищен.</div>';
+    updateCounters([]);
+    setStatus('Готово');
+  });
+
+  window.addEventListener('DOMContentLoaded', () => loadState(false));
+  window.addEventListener('beforeunload', () => {
+    try {
+      fetch('/api/shutdown', { method: 'POST', keepalive: true });
+    } catch (_) { /* ignore */ }
+  });
+</script>
+</body>
+</html>

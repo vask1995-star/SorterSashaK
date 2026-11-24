@@ -1,0 +1,72 @@
+package web
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const maxBodyBytes = 1 << 20
+
+var errIncomingDir = errors.New("укажите существующую входящую папку")
+
+// resolveDataDir prefers the executable folder, but falls back to the working
+// directory while running from `go run` (binary lives in a temporary go-build dir).
+func resolveDataDir() string {
+	wd, err := os.Getwd()
+	if err != nil {
+		wd = "."
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return wd
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	dir := filepath.Dir(exe)
+	if isGoRunDir(dir) {
+		return wd
+	}
+	if _, err := os.Stat(filepath.Join(dir, "rules.json")); err == nil {
+		return dir
+	}
+	return wd
+}
+
+func isGoRunDir(dir string) bool {
+	lower := strings.ToLower(dir)
+	return strings.Contains(lower, "go-build") && strings.Contains(lower, strings.ToLower(os.TempDir()))
+}
+
+func decodeJSON(r *http.Request, dst any) error {
+	defer r.Body.Close()
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxBodyBytes)).Decode(dst); err != nil {
+		return errors.New("некорректное тело запроса: " + err.Error())
+	}
+	return nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func writeError(w http.ResponseWriter, status int, err error) {
+	writeJSON(w, status, map[string]string{"error": err.Error()})
+}
+
+func requirePOST(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		writeError(w, http.StatusMethodNotAllowed, errors.New("требуется POST"))
+		return false
+	}
+	return true
+}
