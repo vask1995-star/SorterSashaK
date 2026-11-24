@@ -1,0 +1,118 @@
+package parser
+
+import "testing"
+
+var testPads = []string{"25", "34", "118", "146", "154", "166", "217"}
+
+func TestExtractPadAndWell(t *testing.T) {
+	tests := []struct {
+		name     string
+		filename string
+		wantPad  string
+		wantWell string
+	}{
+		{
+			name:     "two wells, earliest wins",
+			filename: "EMS_Interfield_Русское_146-03_Русское_34-01_270926.msg",
+			wantPad:  "146",
+			wantWell: "146-03",
+		},
+		{
+			name:     "well before bare pad with spaces",
+			filename: "EMS_Interfield_Русское_166-04 _ Русское_154_270926.msg",
+			wantPad:  "166",
+			wantWell: "166-04",
+		},
+		{
+			name:     "duplicate pad protection",
+			filename: "RE_ Russkoe_118_118-02_Deck Test_EM_DGWD Run 100.msg",
+			wantPad:  "118",
+			wantWell: "118-02",
+		},
+		{
+			name:     "pad and well with cyrillic tail",
+			filename: "RE_ RUSS_217_217-04_BS_RT_MD_1408м.msg",
+			wantPad:  "217",
+			wantWell: "217-04",
+		},
+		{
+			name:     "bare pad only",
+			filename: "RE_ Русское 217_Доступ партии ННБ к ИС КИУСС - Well online.msg",
+			wantPad:  "217",
+			wantWell: "",
+		},
+		{
+			name:     "simple pad and well",
+			filename: "RUSS_34_34-01_PL_RT_MD_1463.msg",
+			wantPad:  "34",
+			wantWell: "34-01",
+		},
+		{
+			name:     "unknown pad",
+			filename: "Unknown_999-01_test_270926.msg",
+			wantPad:  "",
+			wantWell: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pad, well := ExtractPadAndWell(tt.filename, testPads)
+			if pad != tt.wantPad || well != tt.wantWell {
+				t.Fatalf("ExtractPadAndWell(%q) = (%q, %q), want (%q, %q)",
+					tt.filename, pad, well, tt.wantPad, tt.wantWell)
+			}
+		})
+	}
+}
+
+func TestExtractPadAndWellDateSuffixIsNotAWell(t *testing.T) {
+	if pad, well := ExtractPadAndWell("Русское 217_Доступ_240926.msg", testPads); pad != "217" || well != "" {
+		t.Fatalf("got (%q, %q), want (\"217\", \"\")", pad, well)
+	}
+	if pad, well := ExtractPadAndWell("Русское 217_240926.msg", testPads); pad != "217" || well != "" {
+		t.Fatalf("got (%q, %q), want (\"217\", \"\")", pad, well)
+	}
+}
+
+func TestExtractPadAndWellEmptyInput(t *testing.T) {
+	if pad, well := ExtractPadAndWell("", testPads); pad != "" || well != "" {
+		t.Fatalf("got (%q, %q), want empty", pad, well)
+	}
+	if pad, well := ExtractPadAndWell("Русское 217_217-04.msg", nil); pad != "" || well != "" {
+		t.Fatalf("no active pads: got (%q, %q), want empty", pad, well)
+	}
+}
+
+func TestExtractPadAndWellLetterSuffix(t *testing.T) {
+	pads := []string{"1"}
+	if pad, well := ExtractPadAndWell("Русское_1-1Б.msg", pads); pad != "1" || well != "1-1Б" {
+		t.Fatalf("got (%q, %q), want (\"1\", \"1-1Б\")", pad, well)
+	}
+}
+
+func TestExtractRun(t *testing.T) {
+	tests := []struct {
+		filename string
+		want     string
+	}{
+		{"RE_ Russkoe_118_118-02_Deck Test_EM_DGWD Run 100.msg", "100"},
+		{"RE_ Russkoe_118_Run 200.msg", "200"},
+		{"RE_ Russkoe_118_Run_250.msg", "250"},
+		{"RE_ Russkoe_118_рейс 71.msg", "71"},
+		{"Русское 217_Рейс-1088.msg", "1088"},
+		{"RE_ Русское_217-04_КНБК № 12.msg", "12"},
+		{"RE_ Русское_217-04_BHA-7.msg", "7"},
+		{"RE_ RUSS_217_217-04_BS_RT_MD_1408м.msg", ""},
+		{"RUSS_34_34-01_PL_RT_MD_1463.msg", ""},
+		{"", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.filename, func(t *testing.T) {
+			if got := ExtractRun(tt.filename); got != tt.want {
+				t.Fatalf("ExtractRun(%q) = %q, want %q", tt.filename, got, tt.want)
+			}
+		})
+	}
+}

@@ -1,0 +1,112 @@
+// Package parser extracts well, pad and run identifiers from file names.
+// Author: Кокорин Александр
+package parser
+
+import (
+	"regexp"
+	"sort"
+	"strings"
+)
+
+const (
+	leftBound  = `(?:^|[^\p{L}\p{N}])`
+	rightBound = `(?:$|[^\p{L}\p{N}])`
+	wellNumber = `(\d{1,3}\p{L}?)`
+)
+
+var (
+	runPattern    = regexp.MustCompile(`(?i)` + leftBound + `(?:run|рейс|r)[._\s-]+(\d{2,4})` + rightBound)
+	bhaPattern    = regexp.MustCompile(`(?i)` + leftBound + `(?:кнбк|bha)[._\s№-]+(\d{1,2})` + rightBound)
+	extPattern    = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
+	datePattern   = regexp.MustCompile(`[._-]\d{6,8}$`)
+	dottedPattern = regexp.MustCompile(`[._-]\d{2}[._-]\d{2}[._-]\d{2,4}$`)
+)
+
+type candidate struct {
+	pad   string
+	well  string
+	start int
+	end   int
+}
+
+// ExtractRun returns the run/BHA number found in filename, or "".
+func ExtractRun(filename string) string {
+	best, bestStart := "", -1
+	for _, re := range []*regexp.Regexp{runPattern, bhaPattern} {
+		loc := re.FindStringSubmatchIndex(filename)
+		if loc == nil || (bestStart >= 0 && loc[0] >= bestStart) {
+			continue
+		}
+		best, bestStart = filename[loc[2]:loc[3]], loc[0]
+	}
+	return best
+}
+
+// ExtractPadAndWell resolves the pad and well for filename using activePads.
+// Wells win over bare pads; the earliest match in the name wins.
+func ExtractPadAndWell(filename string, activePads []string) (string, string) {
+	name := normalizeName(filename)
+
+	var wells, pads []candidate
+	for _, pad := range activePads {
+		pad = strings.ToUpper(strings.TrimSpace(pad))
+		if pad == "" {
+			continue
+		}
+		q := regexp.QuoteMeta(pad)
+		duplicate := compile(leftBound + q + "-" + q + "-" + wellNumber + rightBound)
+		single := compile(leftBound + q + "-" + wellNumber + rightBound)
+		standalone := compile(leftBound + q + rightBound)
+
+		for _, loc := range duplicate.FindAllStringSubmatchIndex(name, -1) {
+			wells = append(wells, candidate{pad, pad + "-" + name[loc[2]:loc[3]], loc[0], loc[1]})
+		}
+		for _, loc := range single.FindAllStringSubmatchIndex(name, -1) {
+			wells = append(wells, candidate{pad, pad + "-" + name[loc[2]:loc[3]], loc[0], loc[1]})
+		}
+		for _, loc := range standalone.FindAllStringSubmatchIndex(name, -1) {
+			pads = append(pads, candidate{pad: pad, start: loc[0], end: loc[1]})
+		}
+	}
+
+	if match, ok := earliest(wells); ok {
+		return match.pad, match.well
+	}
+	if match, ok := earliest(pads); ok {
+		return match.pad, ""
+	}
+	return "", ""
+}
+
+// normalizeName strips extension and trailing dates, then upper-cases the
+// name so separators are uniform.
+func normalizeName(filename string) string {
+	name := extPattern.ReplaceAllString(filename, "")
+	for changed := true; changed; {
+		trimmed := dottedPattern.ReplaceAllString(name, "")
+		trimmed = datePattern.ReplaceAllString(trimmed, "")
+		changed = trimmed != name
+		name = trimmed
+	}
+	name = strings.ToUpper(name)
+	return strings.NewReplacer("_", "-", " ", "-", "\t", "-").Replace(name)
+}
+
+// earliest picks the match closest to the start of the name, preferring the
+// longer match when two patterns fire at the same offset.
+func earliest(items []candidate) (candidate, bool) {
+	if len(items) == 0 {
+		return candidate{}, false
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].start != items[j].start {
+			return items[i].start < items[j].start
+		}
+		return items[i].end > items[j].end
+	})
+	return items[0], true
+}
+
+func compile(expr string) *regexp.Regexp {
+	return regexp.MustCompile(expr)
+}
