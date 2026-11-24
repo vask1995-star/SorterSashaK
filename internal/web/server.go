@@ -66,6 +66,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/scan", s.handleScan)
 	mux.HandleFunc("/api/browse", s.handleBrowse)
 	mux.HandleFunc("/api/run", s.handleRun)
+	mux.HandleFunc("/api/outlook/fetch", s.handleOutlookFetch)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
 	return mux
 }

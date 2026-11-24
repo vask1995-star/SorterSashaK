@@ -20,6 +20,16 @@ type RulesConfig struct {
 type AppSettings struct {
 	BaseWellsRoot   string `json:"base_wells_root"`
 	LastIncomingDir string `json:"last_incoming_dir"`
+	OutlookFolder   string `json:"outlook_folder,omitempty"`
+	OutlookDaysBack int    `json:"outlook_days_back,omitempty"`
+}
+
+// OutlookCandidate is a lightweight mailbox item listed via Outlook COM.
+type OutlookCandidate struct {
+	EntryID     string   `json:"EntryID"`
+	Subject     string   `json:"Subject"`
+	Received    string   `json:"Received"`
+	Attachments []string `json:"Attachments"`
 }
 
 // DispatchResult describes the outcome of a single file dispatch.

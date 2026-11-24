@@ -49,7 +49,7 @@
       "target_subfolder": "400_Perform Services/Tool Test",
       "append_run_subfolder": "Рейс_{run}",
       "auto_number": true,
-      "keywords": ["tool test", "tool_test", "tool-test"],
+      "keywords": ["tool test", "tool_test", "tool-test", "deck test", "deck_test", "dgwd"],
       "extensions": []
     },
     {

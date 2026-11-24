@@ -83,13 +83,13 @@
   label.field { display: block; margin-bottom: 12px; }
   label.field:last-of-type { margin-bottom: 0; }
   .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-  input[type="text"] {
+  input[type="text"], input[type="number"] {
     width: 100%; padding: 9px 11px;
     border: 1px solid #d9cdc8; border-radius: 8px;
     font: inherit; color: var(--text); background: #fcfaf9;
     transition: border-color .15s, box-shadow .15s;
   }
-  input[type="text"]:focus {
+  input[type="text"]:focus, input[type="number"]:focus {
     outline: none; border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(255, 77, 77, .16);
     background: #fff;
@@ -127,6 +127,22 @@
   .switch input:checked { background: #2f9e7f; }
   .switch input:checked::after { transform: translateX(17px); }
   .switch-hint { font-size: 11px; color: var(--muted); }
+  .outlook-box {
+    margin-top: 12px; padding: 0 12px 12px;
+    border: 1px dashed #dfd2cc; border-radius: 9px; background: #fdfbfa;
+  }
+  .outlook-box summary {
+    cursor: pointer; padding: 10px 0 8px;
+    font-size: 12px; font-weight: 600; color: var(--accent-dark);
+  }
+  .outlook-box summary::marker { color: var(--accent); }
+  .outlook-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .55fr); gap: 8px; margin-bottom: 10px; }
+  .outlook-grid label.field { margin-bottom: 0; }
+  .outlook-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .outlook-actions .switch { font-size: 12px; }
+  .outlook-actions .switch input { width: 32px; height: 18px; flex: 0 0 32px; }
+  .outlook-actions .switch input::after { width: 12px; height: 12px; }
+  .outlook-actions .switch input:checked::after { transform: translateX(14px); }
   .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
   .metric {
     background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
@@ -289,6 +305,26 @@
             <button class="btn" id="browseBtn" type="button">Обзор...</button>
           </div>
         </label>
+        <details class="outlook-box">
+          <summary>Альтернативный источник: Импорт из Outlook (по правилам rules.json)</summary>
+          <div class="outlook-grid">
+            <label class="field">
+              <span class="field-label">Папка Outlook</span>
+              <input type="text" id="outlookFolder" placeholder="Входящие" spellcheck="false">
+            </label>
+            <label class="field">
+              <span class="field-label">Дней</span>
+              <input type="number" id="outlookDays" min="1" max="365" step="1" value="3">
+            </label>
+          </div>
+          <div class="outlook-actions">
+            <label class="switch">
+              <input type="checkbox" id="outlookUnread" checked>
+              <span>Только непрочитанные</span>
+            </label>
+            <button class="btn accent" id="outlookBtn" type="button">Забрать из Outlook</button>
+          </div>
+        </details>
       </div>
 
       <div class="card">
@@ -362,6 +398,13 @@
           <li>При необходимости отредактируйте <strong>Активные кусты</strong> (номера через запятую) и нажмите <span class="chip">Сохранить кусты</span>.</li>
           <li>Сначала запустите в <strong>Тестовом режиме (Dry Run)</strong> и проверьте маршруты в журнале. Затем снимите галочку и нажмите <span class="chip">Запустить распределение</span>.</li>
         </ol>
+      </section>
+
+      <section class="help-section">
+        <h3>Импорт из Outlook</h3>
+        <div class="help-item">
+          <b>Необязательный источник.</b> Раскройте блок <span class="chip">Импорт из Outlook</span> возле входящей папки: программа заберёт письма, подходящие под <span class="chip mono">rules.json</span>, в виде <span class="chip mono">.msg</span> и пометит их категорией <span class="chip mono">Dispatched</span>. Письма без правила (вопросы, переписка) остаются в ящике нетронутыми.
+        </div>
       </section>
 
       <section class="help-section">
@@ -461,7 +504,7 @@
 
   function setBusy(busy, label) {
     STATE.busy = busy;
-    ['scanBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'runBtn'].forEach((id) => {
+    ['scanBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'runBtn', 'outlookBtn'].forEach((id) => {
       el(id).disabled = busy;
     });
     if (busy) setStatus(label || 'Выполняется...');
@@ -495,6 +538,8 @@
     if (state.settings) {
       el('baseRoot').value = state.settings.base_wells_root || '';
       el('incomingDir').value = state.settings.last_incoming_dir || '';
+      el('outlookFolder').value = state.settings.outlook_folder || '';
+      el('outlookDays').value = state.settings.outlook_days_back || 3;
     }
     STATE.pads = state.active_pads || [];
     el('activePads').value = STATE.pads.join(', ');
@@ -620,8 +665,42 @@
     }
   }
 
+  async function fetchOutlook() {
+    if (STATE.busy) return;
+    const incomingDir = el('incomingDir').value.trim();
+    if (!incomingDir) {
+      logLine('ERROR', 'Сначала укажите входящую папку');
+      setStatus('Не указана входящая папка');
+      return;
+    }
+    const daysBack = Number(el('outlookDays').value) || 3;
+    setBusy(true, 'Импорт из Outlook...');
+    try {
+      const results = await api('/api/outlook/fetch', {
+        outlook_folder: el('outlookFolder').value.trim(),
+        days_back: daysBack,
+        only_unread: el('outlookUnread').checked,
+        incoming_dir: incomingDir,
+      });
+      const list = Array.isArray(results) ? results : [];
+      if (!list.length) {
+        logLine('SKIPPED', 'Подходящих писем в Outlook не найдено', 'папка: ' + (el('outlookFolder').value.trim() || 'Входящие'));
+      }
+      list.forEach((r) => logLine(r.Status, resultBody(r), r.Message));
+      const imported = list.filter((r) => String(r.Status).toUpperCase() === 'MOVED').length;
+      logLine('INFO', 'Импорт из Outlook завершён', 'сохранено: ' + imported + ' из ' + list.length);
+      setStatus('Outlook · импортировано: ' + imported);
+    } catch (err) {
+      logLine('ERROR', 'Ошибка импорта из Outlook', err.message);
+      setStatus('Ошибка импорта из Outlook');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   el('scanBtn').addEventListener('click', scanWells);
   el('browseBtn').addEventListener('click', browseFolder);
+  el('outlookBtn').addEventListener('click', fetchOutlook);
   el('padsBtn').addEventListener('click', savePads);
   el('reloadBtn').addEventListener('click', reloadRules);
   el('runBtn').addEventListener('click', runDispatch);
