@@ -63,6 +63,52 @@ func TestDiscoverWells(t *testing.T) {
 	}
 }
 
+func TestDiscoverWellsPrefersLatestZSPO(t *testing.T) {
+	root := t.TempDir()
+	const (
+		older = "7163000888-Russkoe-Pad 25-Well 25-10Б"
+		newer = "7163000905-Russkoe-Pad 25-Well 25-09"
+	)
+	for _, dir := range []string{older, newer} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	d := NewDispatcher(loadRulesForTest(t))
+	wells, pads, err := d.DiscoverWells(root)
+	if err != nil {
+		t.Fatalf("DiscoverWells: %v", err)
+	}
+	if wells != 2 || pads != 1 {
+		t.Fatalf("counts = %d wells / %d pads, want 2 / 1", wells, pads)
+	}
+	latestDir := filepath.Join(root, newer)
+	if got := d.PadsMap["25"]; got != latestDir {
+		t.Fatalf("PadsMap[25] = %q, want %q", got, latestDir)
+	}
+
+	incoming := filepath.Join(root, "incoming")
+	cases := map[string]string{
+		"Assets_Русское_25_25.Nov.26.xlsx":            filepath.Join("400_Perform Services", "01 DD", "11 Assets"),
+		"EMS_Backload_Русское_25_База НУР_241126.msg": filepath.Join("400_Perform Services", "EMS Interfield", "Backload"),
+	}
+	for name, sub := range cases {
+		src := writeFileForTest(t, incoming, name, name)
+		res := d.ProcessFile(src, incoming, true)
+		if res.Status != statusDryRun {
+			t.Errorf("%s status = %q, want %q (%s)", name, res.Status, statusDryRun, res.Message)
+			continue
+		}
+		if res.WellID != "Куст 25 -> Последняя скв" {
+			t.Errorf("%s WellID = %q, want latest pad well", name, res.WellID)
+		}
+		if got, want := filepath.Dir(res.TargetPath), filepath.Join(latestDir, sub); got != want {
+			t.Errorf("%s dir = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestProcessBatchRoutesFiles(t *testing.T) {
 	root := t.TempDir()
 	wellsRoot := filepath.Join(root, "wells")

@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 
 	"drilling-dispatcher/internal/models"
@@ -45,7 +44,7 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 	d.WellsMap = make(map[string]string)
 	d.PadsMap = make(map[string]string)
 
-	padWells := make(map[string][]string)
+	padWells := make(map[string][]wellEntry)
 	wellsCount := 0
 	for _, entry := range entries {
 		if !entry.IsDir() || !strings.Contains(strings.ToLower(entry.Name()), "well") {
@@ -65,11 +64,10 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 		if pad == "" {
 			pad = strings.Split(well, "-")[0]
 		}
-		padWells[pad] = append(padWells[pad], well)
+		padWells[pad] = append(padWells[pad], wellEntry{well: well, zspo: parseZSPO(entry.Name())})
 	}
 	for pad, wells := range padWells {
-		sort.Strings(wells)
-		d.PadsMap[pad] = d.WellsMap[wells[len(wells)-1]]
+		d.PadsMap[pad] = d.WellsMap[latestWell(wells).well]
 	}
 	return wellsCount, len(padWells), nil
 }
