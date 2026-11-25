@@ -62,8 +62,7 @@
     },
     {
       "name": "WinPul",
-      "target_subfolder": "400_Perform Services/WinPul",
-      "append_run_subfolder": "Рейс_{run}",
+      "target_subfolder": "400_Perform Services/WinPul/{run}",
       "auto_number": true,
       "keywords": ["winpul", "win pul", "win_pul"],
       "extensions": []

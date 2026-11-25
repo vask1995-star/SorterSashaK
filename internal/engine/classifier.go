@@ -2,6 +2,7 @@ package engine
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"drilling-dispatcher/internal/models"
@@ -11,9 +12,17 @@ import (
 // autoNumberFolders force sequence numbering for folders handled out of band.
 var autoNumberFolders = []string{"tool test", "сибинтек", "tfo", "winpul"}
 
+// gluedRunPattern catches "Run200"-style names the separator-bound parser misses.
+var gluedRunPattern = regexp.MustCompile(`(?i)(?:run|рейс|r)(\d{2,4})(?:$|[^\p{L}\p{N}])`)
+
 // ClassifyFile maps filename onto the first matching category rule.
 func ClassifyFile(filename string, rules []models.CategoryRule) (targetSubfolder, run string, autoNumber bool) {
 	run = parser.ExtractRun(filename)
+	if run == "" {
+		if match := gluedRunPattern.FindStringSubmatch(filename); match != nil {
+			run = match[1]
+		}
+	}
 	lowerName := strings.ToLower(filename)
 	ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(filename)), ".")
 
@@ -25,7 +34,7 @@ func ClassifyFile(filename string, rules []models.CategoryRule) (targetSubfolder
 			continue
 		}
 
-		sub := rule.TargetSubfolder
+		sub := expandRunFolder(rule.TargetSubfolder, run)
 		if rule.AppendRunSubfolder != "" && run != "" {
 			sub += "/" + strings.ReplaceAll(rule.AppendRunSubfolder, "{run}", run)
 		}
@@ -45,6 +54,28 @@ func matchesRule(rule models.CategoryRule, lowerName string) bool {
 		}
 	}
 	return false
+}
+
+// expandRunFolder substitutes {run} in a target path. Unknown runs drop the
+// placeholder segment so no literal "{run}" folder is ever created.
+func expandRunFolder(sub, run string) string {
+	if !strings.Contains(sub, "{run}") {
+		return sub
+	}
+	segments := strings.Split(sub, "/")
+	kept := make([]string, 0, len(segments))
+	for _, segment := range segments {
+		switch {
+		case !strings.Contains(segment, "{run}"):
+			kept = append(kept, segment)
+		case run != "":
+			kept = append(kept, strings.ReplaceAll(segment, "{run}", run))
+		}
+	}
+	if len(kept) == 0 {
+		return "_UNCLASSIFIED"
+	}
+	return strings.Join(kept, "/")
 }
 
 func hasAutoNumberFolder(sub string) bool {
