@@ -67,13 +67,13 @@
     },
     {
       "name": "EMS Backload",
-      "target_subfolder": "500_Demobilize Resources/EMS Backload",
+      "target_subfolder": "300_Mobilize Resourses/02 EMS/Backload",
       "keywords": ["backload"],
       "extensions": []
     },
     {
       "name": "EMS Interfield",
-      "target_subfolder": "400_Perform Services/02 MWD/09 Interfield EMS",
+      "target_subfolder": "300_Mobilize Resourses/02 EMS/Interfield",
       "keywords": ["interfield", "ems_interfield"],
       "extensions": []
     },

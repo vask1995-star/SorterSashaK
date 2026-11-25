@@ -130,8 +130,8 @@ func TestAutoNumberCategories(t *testing.T) {
 func TestEMSRouting(t *testing.T) {
 	rules := loadRulesForTest(t)
 	cases := map[string]string{
-		"EMS_Backload_Русское_25_База НУР_241126.msg": ddRoot500 + "EMS Backload",
-		"EMS_Interfield_Русское_25.msg":               ddRoot400 + "02 MWD/09 Interfield EMS",
+		"EMS_Backload_Русское_25_База НУР_241126.msg": ddRoot300 + "02 EMS/Backload",
+		"EMS_Interfield_Русское_25.msg":               ddRoot300 + "02 EMS/Interfield",
 		"EMS_Delivery_Русское_25.msg":                 ddRoot300 + "02 EMS/Delivery",
 	}
 	for name, want := range cases {

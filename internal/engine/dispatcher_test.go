@@ -91,7 +91,7 @@ func TestDiscoverWellsPrefersLatestZSPO(t *testing.T) {
 	incoming := filepath.Join(root, "incoming")
 	cases := map[string]string{
 		"Assets_Русское_25_25.Nov.26.xlsx":            filepath.Join("400_Perform Services", "01 DD", "11 Assets"),
-		"EMS_Backload_Русское_25_База НУР_241126.msg": filepath.Join("500_Demobilize Resources", "EMS Backload"),
+		"EMS_Backload_Русское_25_База НУР_241126.msg": filepath.Join("300_Mobilize Resourses", "02 EMS", "Backload"),
 	}
 	for name, sub := range cases {
 		src := writeFileForTest(t, incoming, name, name)
