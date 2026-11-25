@@ -23,6 +23,9 @@ var (
 	textDatePattern = regexp.MustCompile(`(?i)[._\-\s]+\d{1,2}[._\-\s]+` +
 		`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec` +
 		`|янв|фев|мар|апр|май|мая|июн|июл|авг|сен|окт|ноя|дек)[a-zа-я]*[._\-\s]+\d{2,4}$`)
+	// gluedEntityPrefix splits "Скв34-02" / "КП34" / "Well34-02" into
+	// "Скв-34-02" so the pad patterns can see the number boundary.
+	gluedEntityPrefix = regexp.MustCompile(`(?i)(скв|кп|куст|well|pad)\.?(\d)`)
 )
 
 type candidate struct {
@@ -95,6 +98,7 @@ func normalizeName(filename string) string {
 		changed = trimmed != name
 		name = trimmed
 	}
+	name = gluedEntityPrefix.ReplaceAllString(name, "$1-$2")
 	name = strings.ToUpper(name)
 	return strings.NewReplacer("_", "-", " ", "-", "\t", "-").Replace(name)
 }

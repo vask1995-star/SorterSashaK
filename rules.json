@@ -114,9 +114,21 @@
       "extensions": []
     },
     {
+      "name": "Fishing",
+      "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
+      "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг"],
+      "extensions": ["pdf", "docx", "xlsx", "xls", "xlsm"]
+    },
+    {
+      "name": "JPR",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/JPR",
+      "keywords": ["jpr", "jar performance", "jar perf"],
+      "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
       "name": "BHA Reports",
       "target_subfolder": "400_Perform Services/01 DD/05 BHA reports",
-      "keywords": ["bha report", "bha_report", "отчет кнбк", "кнбк"],
+      "keywords": ["bha report", "bha_report", "отчет кнбк", "кнбк", "bha perf", "performance report", "perfomance report"],
       "extensions": []
     },
     {
@@ -124,12 +136,6 @@
       "target_subfolder": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
       "keywords": ["drilling parameters", "drilling_parameters", "параметры бурения"],
       "extensions": ["xlsx", "xls", "csv", "pdf"]
-    },
-    {
-      "name": "JPR",
-      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/JPR",
-      "keywords": ["jpr"],
-      "extensions": ["pdf", "xlsx", "xls"]
     },
     {
       "name": "MPR",
@@ -140,14 +146,20 @@
     {
       "name": "Assets",
       "target_subfolder": "400_Perform Services/01 DD/11 Assets",
-      "keywords": ["assets", "asset list", "опись"],
+      "keywords": ["assets", "asset list", "опись", "акт о наличии"],
       "extensions": ["xlsx", "xls", "csv", "docx", "pdf"]
     },
     {
-      "name": "Fishing",
-      "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
-      "keywords": ["fishing", "ловвильн", "fish_"],
-      "extensions": ["pdf", "docx", "xlsx", "xls"]
+      "name": "EOWR",
+      "target_subfolder": "600_Complete Reports/02 EOWR/2 - FINAL REPORT",
+      "keywords": ["eowr", "end of well report", "окончательный отчет"],
+      "extensions": []
+    },
+    {
+      "name": "Reliability Export & Sheet",
+      "target_subfolder": "400_Perform Services/02 MWD/08 Reliability Export & Sheet",
+      "keywords": ["reliability", "наработка"],
+      "extensions": ["xlsx", "xls", "csv", "pdf"]
     },
     {
       "name": "Spread Sheet",

@@ -91,6 +91,22 @@ func TestExtractPadAndWellLetterSuffix(t *testing.T) {
 	}
 }
 
+func TestExtractPadAndWellGluedPrefix(t *testing.T) {
+	tests := []struct{ filename, wantPad, wantWell string }{
+		{"Форма_Фото сборки_КНБК№5_Русское КП34 Скв34-02_155.6mm_FB_ВЗД_LWD.pdf", "34", "34-02"},
+		{"Русское_КП-34_Скв.34-02_АКТ.pdf", "34", "34-02"},
+		{"Well34-02_Report.msg", "34", "34-02"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.filename, func(t *testing.T) {
+			pad, well := ExtractPadAndWell(tt.filename, testPads)
+			if pad != tt.wantPad || well != tt.wantWell {
+				t.Fatalf("got (%q, %q), want (%q, %q)", pad, well, tt.wantPad, tt.wantWell)
+			}
+		})
+	}
+}
+
 func TestExtractPadAndWellTextMonthSuffixIsNotAWell(t *testing.T) {
 	tests := []struct{ filename, wantPad, wantWell string }{
 		{"Assets_Русское_25_25.Nov.26.xlsx", "25", ""},
