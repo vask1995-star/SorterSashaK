@@ -145,7 +145,7 @@
     },
     {
       "name": "Fishing",
-      "target_subfolder": "700_Review Performance/01 Close out failure report/DD FAD",
+      "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
       "keywords": ["fishing", "ловвильн", "fish_"],
       "extensions": ["pdf", "docx", "xlsx", "xls"]
     },

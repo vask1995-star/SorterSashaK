@@ -45,6 +45,7 @@ var canonicalWellTree = []string{
 	ddRoot400 + "01 DD/10 Drilling parameters & Slide Sheet",
 	ddRoot400 + "01 DD/11 Assets",
 	ddRoot400 + "01 DD/12 FAD reports",
+	ddRoot400 + "01 DD/13 Fishing diagrams",
 	ddRoot400 + "01 DD/17 MPR - JPR/JPR",
 	ddRoot400 + "01 DD/17 MPR - JPR/MPR",
 	ddRoot400 + "01 DD/19 E-mails",
