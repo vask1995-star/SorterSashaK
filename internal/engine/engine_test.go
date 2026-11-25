@@ -60,8 +60,14 @@ func TestResolveTargetFilenameAutoNumber(t *testing.T) {
 	if got, want := ResolveTargetFilename("test.msg", numbered, true), filepath.Join(numbered, "2_test.msg"); got != want {
 		t.Fatalf("next sequence: got %q, want %q", got, want)
 	}
-	if got, want := ResolveTargetFilename("1_test.msg", numbered, true), filepath.Join(numbered, "2_test.msg"); got != want {
-		t.Fatalf("strip prefix: got %q, want %q", got, want)
+	if got, want := ResolveTargetFilename("1_test.msg", numbered, true), filepath.Join(numbered, "1_test.msg"); got != want {
+		t.Fatalf("preserve prefix: got %q, want %q", got, want)
+	}
+	if got, want := ResolveTargetFilename("1 test.msg", numbered, true), filepath.Join(numbered, "1 test.msg"); got != want {
+		t.Fatalf("preserve space prefix: got %q, want %q", got, want)
+	}
+	if got, want := ResolveTargetFilename("1-test.msg", numbered, true), filepath.Join(numbered, "1-test.msg"); got != want {
+		t.Fatalf("preserve hyphen prefix: got %q, want %q", got, want)
 	}
 }
 

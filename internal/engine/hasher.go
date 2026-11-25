@@ -16,10 +16,9 @@ import (
 
 const hashChunkSize = 64 * 1024
 
-var (
-	leadingNumberPattern = regexp.MustCompile(`^(\d+)[._\s-]`)
-	numberPrefixPattern  = regexp.MustCompile(`^\d+[._\s-]+`)
-)
+// leadingSeqPattern matches an already-present sequence prefix such as
+// "1_", "1 ", "1-" or "1__" at the start of a filename.
+var leadingSeqPattern = regexp.MustCompile(`^(\d+)[_\s-]+`)
 
 // ComputeMD5 streams filePath through a 64KB buffer and returns its lowercase
 // hex MD5 digest.
@@ -91,7 +90,7 @@ func NextSequenceNumber(destDir string) int {
 			continue
 		}
 		totalFiles++
-		match := leadingNumberPattern.FindStringSubmatch(entry.Name())
+		match := leadingSeqPattern.FindStringSubmatch(entry.Name())
 		if match == nil {
 			continue
 		}
@@ -106,20 +105,22 @@ func NextSequenceNumber(destDir string) int {
 }
 
 // ResolveTargetFilename builds the destination path for srcFilename.
-// When autoNumber is set the file is prefixed with the next sequence number;
-// otherwise the name is kept and a _copyN suffix is added on collision.
+// When autoNumber is set the file is prefixed with the next sequence number
+// unless it already carries a space/underscore/hyphen prefix of its own;
+// on collision a _copyN suffix keeps the existing file intact.
 func ResolveTargetFilename(srcFilename, destDir string, autoNumber bool) string {
-	if autoNumber {
-		cleanName := numberPrefixPattern.ReplaceAllString(srcFilename, "")
-		return filepath.Join(destDir, fmt.Sprintf("%d_%s", NextSequenceNumber(destDir), cleanName))
+	baseName := filepath.Base(srcFilename)
+	name := baseName
+	if autoNumber && !leadingSeqPattern.MatchString(baseName) {
+		name = fmt.Sprintf("%d_%s", NextSequenceNumber(destDir), baseName)
 	}
 
-	target := filepath.Join(destDir, srcFilename)
+	target := filepath.Join(destDir, name)
 	if !pathExists(target) {
 		return target
 	}
-	ext := filepath.Ext(srcFilename)
-	base := strings.TrimSuffix(srcFilename, ext)
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
 	for i := 1; ; i++ {
 		candidate := filepath.Join(destDir, fmt.Sprintf("%s_copy%d%s", base, i, ext))
 		if !pathExists(candidate) {

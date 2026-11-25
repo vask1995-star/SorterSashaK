@@ -107,6 +107,64 @@ func TestRuleRoutingRegressions(t *testing.T) {
 	}
 }
 
+// newWinPulTestSetup builds a wells/incoming pair with a single "Well 25-09"
+// and returns the WinPul/200 run directory as the expected target.
+func newWinPulTestSetup(t *testing.T) (*Dispatcher, string, string) {
+	t.Helper()
+	root := t.TempDir()
+	wellsRoot, incoming := filepath.Join(root, "wells"), filepath.Join(root, "incoming")
+	if err := os.MkdirAll(filepath.Join(wellsRoot, "Well 25-09"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(incoming, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	d := NewDispatcher(loadRulesForTest(t))
+	if _, _, err := d.DiscoverWells(wellsRoot); err != nil {
+		t.Fatalf("DiscoverWells: %v", err)
+	}
+	return d, incoming, filepath.Join(wellsRoot, "Well 25-09", "400_Perform Services", "WinPul", "200")
+}
+
+// TestAutoNumberKeepsExistingPrefix covers files that already carry a space,
+// underscore or hyphen sequence prefix: the name must survive untouched and
+// the next unnumbered file must continue the sequence.
+func TestAutoNumberKeepsExistingPrefix(t *testing.T) {
+	d, incoming, runDir := newWinPulTestSetup(t)
+
+	const existing = "1 Winpul-Russkoe25-25-09-TR-Run200.msg"
+	res := d.ProcessFile(writeFileForTest(t, incoming, existing, "first payload"), incoming, true)
+	if res.Status != statusDryRun {
+		t.Fatalf("existing prefix: status = %q, want %q (%s)", res.Status, statusDryRun, res.Message)
+	}
+	if want := filepath.Join(runDir, existing); res.TargetPath != want {
+		t.Fatalf("existing prefix: target = %q, want %q", res.TargetPath, want)
+	}
+
+	writeFileForTest(t, runDir, existing, "first payload")
+	const part2 = "Winpul-Russkoe25-25-09-TR-Run200-Part2.msg"
+	res = d.ProcessFile(writeFileForTest(t, incoming, part2, "second payload"), incoming, true)
+	if got, want := filepath.Base(res.TargetPath), "2_"+part2; got != want {
+		t.Fatalf("next sequence: base = %q, want %q", got, want)
+	}
+	if got := filepath.Dir(res.TargetPath); got != runDir {
+		t.Fatalf("next sequence: dir = %q, want %q", got, runDir)
+	}
+}
+
+func TestNextSequenceNumberCountsSeparators(t *testing.T) {
+	dir := t.TempDir()
+	writeFileForTest(t, dir, "1 Winpul-Russkoe25-25-09-TR-Run200.msg", "space")
+	writeFileForTest(t, dir, "3-Photo.png", "hyphen")
+	writeFileForTest(t, dir, "5_Report.msg", "underscore")
+	if got := NextSequenceNumber(dir); got != 6 {
+		t.Fatalf("NextSequenceNumber = %d, want 6", got)
+	}
+	if got := filepath.Base(ResolveTargetFilename("Notes.txt", dir, true)); got != "6_Notes.txt" {
+		t.Errorf("unnumbered name = %q, want %q", got, "6_Notes.txt")
+	}
+}
+
 // TestWinPulRunSubfolderRouting locks WinPul dispatch into the {run} subfolder
 // and the plain-WinPul fallback when the run number is absent.
 func TestWinPulRunSubfolderRouting(t *testing.T) {
@@ -133,7 +191,7 @@ func TestWinPulRunSubfolderRouting(t *testing.T) {
 		{
 			name:     "1 Winpul-Russkoe25-25-09-TR-Run200.msg",
 			wantDir:  "400_Perform Services/WinPul/200",
-			wantBase: "1_Winpul-Russkoe25-25-09-TR-Run200.msg",
+			wantBase: "1 Winpul-Russkoe25-25-09-TR-Run200.msg",
 		},
 		{
 			name:     "Winpul-Russkoe25-25-09-report.msg",
