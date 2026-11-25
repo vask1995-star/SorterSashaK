@@ -7,7 +7,10 @@ import (
 	"testing"
 )
 
-const ddBase = "400_Perform Services/01 DD"
+const (
+	ddBase     = "400_Perform Services/01 DD"
+	ddMornings = ddBase + "/01 Morning reports DDR"
+)
 
 // TestRuleRoutingRegressions locks the routing of real-world DDR, АВР and
 // Assets names, including the "25_25.Nov.26" date suffix that must not become
@@ -52,17 +55,17 @@ func TestRuleRoutingRegressions(t *testing.T) {
 		},
 		{
 			name:    "2026.11.24_Русское_КП-25_скв_25-09_Суточный рапорт ННБ.xlsx",
-			wantDir: "300_Drilling/DDR",
+			wantDir: ddMornings + "/DDR",
 			wantID:  "25-09",
 		},
 		{
 			name:    "Russkoe 25-09 Суточный рапорт ННБ_24.11.2026.pdf",
-			wantDir: "300_Drilling/DDR",
+			wantDir: ddMornings + "/Scan",
 			wantID:  "25-09",
 		},
 		{
 			name:    "3.1 Morning report_Pad_25_Well_25-09 Russkoe_25.11.26.xlsx",
-			wantDir: "300_Drilling/DDR",
+			wantDir: ddMornings + "/MR",
 			wantID:  "25-09",
 		},
 	}

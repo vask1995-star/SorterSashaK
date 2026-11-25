@@ -75,10 +75,22 @@
       "extensions": []
     },
     {
+      "name": "Morning Report (MR)",
+      "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/MR",
+      "keywords": ["morning report"],
+      "extensions": ["xlsx", "xls", "doc", "docx", "msg"]
+    },
+    {
+      "name": "DDR Scan",
+      "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/Scan",
+      "keywords": ["суточный рапорт", "утренний рапорт", "ddr", "daily drilling"],
+      "extensions": ["pdf"]
+    },
+    {
       "name": "DDR",
-      "target_subfolder": "300_Drilling/DDR",
-      "keywords": ["ddr", "daily drilling", "суточный рапорт", "morning report", "утренний рапорт"],
-      "extensions": ["pdf", "doc", "docx", "xlsx", "xls", "msg"]
+      "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/DDR",
+      "keywords": ["ddr", "daily drilling", "суточный рапорт", "утренний рапорт"],
+      "extensions": ["xlsx", "xls", "doc", "docx", "msg"]
     },
     {
       "name": "Survey",
