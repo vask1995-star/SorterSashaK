@@ -16,6 +16,7 @@ const (
 	statusQuarantine = "QUARANTINE"
 	statusSkipped    = "SKIPPED"
 	statusDryRun     = "DRY-RUN"
+	statusDeleted    = "DELETED"
 	statusError      = "ERROR"
 )
 
@@ -114,7 +115,14 @@ func (d *Dispatcher) lookupWell(well string) (string, bool) {
 func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) models.DispatchResult {
 	fileName := filepath.Base(filePath)
 	pad, well := parser.ExtractPadAndWell(fileName, d.Rules.ActivePads)
-	sub, _, autoNumber := ClassifyFile(fileName, d.Rules.CategoryRules)
+	sub, _, autoNumber, deleteFile := ClassifyFileRule(fileName, d.Rules.CategoryRules)
+
+	if deleteFile {
+		return deleteByRule(filePath, fileName, dryRun)
+	}
+	if pad == "" && well == "" {
+		pad, well = entityFromPDF(filePath, d.Rules.ActivePads)
+	}
 
 	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well)}
 	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, well, sub)

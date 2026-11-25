@@ -19,6 +19,12 @@ var gluedRunPattern = regexp.MustCompile(`(?i)(?:run|рейс|r)(\d{2,4})(?:$|[^
 
 // ClassifyFile maps filename onto the first matching category rule.
 func ClassifyFile(filename string, rules []models.CategoryRule) (targetSubfolder, run string, autoNumber bool) {
+	sub, run, autoNumber, _ := ClassifyFileRule(filename, rules)
+	return sub, run, autoNumber
+}
+
+// ClassifyFileRule also reports whether the matched rule deletes the file.
+func ClassifyFileRule(filename string, rules []models.CategoryRule) (targetSubfolder, run string, autoNumber, deleteFile bool) {
 	run = parser.ExtractRun(filename)
 	if run == "" {
 		if match := gluedRunPattern.FindStringSubmatch(filename); match != nil {
@@ -35,14 +41,17 @@ func ClassifyFile(filename string, rules []models.CategoryRule) (targetSubfolder
 		if !matchesRule(rule, lowerName) {
 			continue
 		}
+		if rule.Delete {
+			return "", run, false, true
+		}
 
 		sub := expandRunFolder(rule.TargetSubfolder, run)
 		if rule.AppendRunSubfolder != "" && run != "" {
 			sub += "/" + strings.ReplaceAll(rule.AppendRunSubfolder, "{run}", run)
 		}
-		return sub, run, rule.AutoNumber || hasAutoNumberFolder(sub)
+		return sub, run, rule.AutoNumber || hasAutoNumberFolder(sub), false
 	}
-	return "_UNCLASSIFIED", run, false
+	return "_UNCLASSIFIED", run, false, false
 }
 
 func matchesRule(rule models.CategoryRule, lowerName string) bool {

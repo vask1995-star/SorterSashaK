@@ -48,6 +48,7 @@ var canonicalWellTree = []string{
 	ddRoot400 + "01 DD/13 Fishing diagrams",
 	ddRoot400 + "01 DD/17 MPR - JPR/JPR",
 	ddRoot400 + "01 DD/17 MPR - JPR/MPR",
+	ddRoot400 + "01 DD/17 MPR - JPR/Наработка ВЗД",
 	ddRoot400 + "01 DD/19 E-mails",
 	ddRoot400 + "02 MWD/01 Morning Reports",
 	ddRoot400 + "02 MWD/02 TFO/{run}",
@@ -97,6 +98,9 @@ func TestAllRulesMatchCanonicalWellTree(t *testing.T) {
 	}
 
 	for _, rule := range rules.CategoryRules {
+		if rule.Delete {
+			continue
+		}
 		sub := strings.TrimSpace(rule.TargetSubfolder)
 		if _, ok := allowed[sub]; !ok {
 			t.Errorf("rule %q: target_subfolder %q is outside the canonical well tree", rule.Name, sub)

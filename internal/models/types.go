@@ -6,6 +6,7 @@ type CategoryRule struct {
 	TargetSubfolder    string   `json:"target_subfolder"`
 	AppendRunSubfolder string   `json:"append_run_subfolder,omitempty"`
 	AutoNumber         bool     `json:"auto_number,omitempty"`
+	Delete             bool     `json:"delete,omitempty"`
 	Keywords           []string `json:"keywords"`
 	Extensions         []string `json:"extensions"`
 }

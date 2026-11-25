@@ -2,6 +2,18 @@
   "active_pads": ["25", "34", "118", "146", "154", "166", "217"],
   "category_rules": [
     {
+      "name": "Obsolete Equipment Act",
+      "delete": true,
+      "keywords": ["акт о наличии оборудования"],
+      "extensions": []
+    },
+    {
+      "name": "Survey",
+      "target_subfolder": "400_Perform Services/01 DD/03 Survey",
+      "keywords": ["survey", "инклинометр", "сюрвей", "incl", "inc_", "azm"],
+      "extensions": ["pdf", "xlsx", "xls", "csv", "txt"]
+    },
+    {
       "name": "СИБИНТЕК",
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/СИБИНТЕК",
       "auto_number": true,
@@ -102,12 +114,6 @@
       "extensions": ["xlsx", "xls", "doc", "docx", "msg"]
     },
     {
-      "name": "Survey",
-      "target_subfolder": "400_Perform Services/01 DD/03 Survey",
-      "keywords": ["survey", "инклинометр", "сюрвей"],
-      "extensions": ["pdf", "xlsx", "xls", "csv", "txt"]
-    },
-    {
       "name": "Actual BHA",
       "target_subfolder": "400_Perform Services/01 DD/04 Actual BHA",
       "keywords": ["actual bha", "actual_bha", "фактический кнбк"],
@@ -116,7 +122,7 @@
     {
       "name": "Fishing",
       "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
-      "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг"],
+      "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг", "фото сборки"],
       "extensions": ["pdf", "docx", "xlsx", "xls", "xlsm"]
     },
     {
@@ -128,13 +134,13 @@
     {
       "name": "BHA Reports",
       "target_subfolder": "400_Perform Services/01 DD/05 BHA reports",
-      "keywords": ["bha report", "bha_report", "отчет кнбк", "кнбк", "bha perf", "performance report", "perfomance report"],
+      "keywords": ["bha report", "bha_report", "отчет кнбк", "кнбк", "bha performance", "bha perfomance"],
       "extensions": []
     },
     {
       "name": "Drilling Parameters",
       "target_subfolder": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
-      "keywords": ["drilling parameters", "drilling_parameters", "параметры бурения"],
+      "keywords": ["drilling parameters", "drilling_parameters", "параметры бурения", "performance report", "perfomance report"],
       "extensions": ["xlsx", "xls", "csv", "pdf"]
     },
     {
@@ -146,7 +152,7 @@
     {
       "name": "Assets",
       "target_subfolder": "400_Perform Services/01 DD/11 Assets",
-      "keywords": ["assets", "asset list", "опись", "акт о наличии"],
+      "keywords": ["assets", "asset list", "опись"],
       "extensions": ["xlsx", "xls", "csv", "docx", "pdf"]
     },
     {
@@ -154,6 +160,12 @@
       "target_subfolder": "600_Complete Reports/02 EOWR/2 - FINAL REPORT",
       "keywords": ["eowr", "end of well report", "окончательный отчет"],
       "extensions": []
+    },
+    {
+      "name": "Наработка ВЗД",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/Наработка ВЗД",
+      "keywords": ["наработка др", "наработка взд", "наработка дв"],
+      "extensions": ["pdf", "xlsx", "xls"]
     },
     {
       "name": "Reliability Export & Sheet",
