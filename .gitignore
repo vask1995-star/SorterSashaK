@@ -18,6 +18,7 @@ coverage.*
 *.db
 *.sqlite
 *.log
+*.rar
 
 # editor / OS
 .idea/

@@ -77,8 +77,8 @@
     {
       "name": "DDR",
       "target_subfolder": "300_Drilling/DDR",
-      "keywords": ["ddr", "daily drilling"],
-      "extensions": ["pdf", "doc", "docx", "xlsx", "xls"]
+      "keywords": ["ddr", "daily drilling", "суточный рапорт", "morning report", "утренний рапорт"],
+      "extensions": ["pdf", "doc", "docx", "xlsx", "xls", "msg"]
     },
     {
       "name": "Survey",
@@ -112,7 +112,7 @@
     },
     {
       "name": "Assets",
-      "target_subfolder": "100_General/Assets",
+      "target_subfolder": "400_Perform Services/01 DD/11 Assets",
       "keywords": ["assets", "asset list", "опись"],
       "extensions": ["xlsx", "xls", "csv", "docx", "pdf"]
     },
@@ -124,9 +124,9 @@
     },
     {
       "name": "Spread Sheet",
-      "target_subfolder": "500_Reports/Spread Sheet",
-      "keywords": ["spread sheet", "spreadsheet", "spread_sheet"],
-      "extensions": ["xlsx", "xls", "csv"]
+      "target_subfolder": "400_Perform Services/01 DD/07 Spread Sheet",
+      "keywords": ["spread sheet", "spreadsheet", "spread_sheet", "акт авр", "авр"],
+      "extensions": ["xls", "xlsx", "pdf", "doc", "docx", "msg"]
     },
     {
       "name": "Bit Reports",

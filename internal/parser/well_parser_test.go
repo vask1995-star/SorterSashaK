@@ -91,6 +91,41 @@ func TestExtractPadAndWellLetterSuffix(t *testing.T) {
 	}
 }
 
+func TestExtractPadAndWellTextMonthSuffixIsNotAWell(t *testing.T) {
+	tests := []struct{ filename, wantPad, wantWell string }{
+		{"Assets_Русское_25_25.Nov.26.xlsx", "25", ""},
+		{"Русское_25_25_ноя.26.xlsx", "25", ""},
+		{"Русское_25_25 November 2026.pdf", "25", ""},
+		{"RUSS_217_217-04_25_ноя.26.msg", "217", "217-04"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.filename, func(t *testing.T) {
+			pad, well := ExtractPadAndWell(tt.filename, testPads)
+			if pad != tt.wantPad || well != tt.wantWell {
+				t.Fatalf("got (%q, %q), want (%q, %q)", pad, well, tt.wantPad, tt.wantWell)
+			}
+		})
+	}
+}
+
+func TestExtractPadAndWellRejectsRepeatedPadAsWell(t *testing.T) {
+	for _, filename := range []string{
+		"Русское_25-25.pdf",
+		"Русское_25_25.Nov.26.xlsx",
+		"Русское_25 25.11.26.xlsx",
+		"Русское_118_118.pdf",
+		"Русское_34-34.msg",
+	} {
+		if pad, well := ExtractPadAndWell(filename, testPads); well != "" {
+			t.Errorf("%q: well = %q, want empty (pad %q)", filename, well, pad)
+		}
+	}
+	pad, well := ExtractPadAndWell("RE_ Russkoe_118_118-02_Deck Test Run 100.msg", testPads)
+	if pad != "118" || well != "118-02" {
+		t.Fatalf("third segment: got (%q, %q), want (\"118\", \"118-02\")", pad, well)
+	}
+}
+
 func TestExtractRun(t *testing.T) {
 	tests := []struct {
 		filename string

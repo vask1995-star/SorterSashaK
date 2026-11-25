@@ -15,11 +15,14 @@ const (
 )
 
 var (
-	runPattern    = regexp.MustCompile(`(?i)` + leftBound + `(?:run|рейс|r)[._\s-]+(\d{2,4})` + rightBound)
-	bhaPattern    = regexp.MustCompile(`(?i)` + leftBound + `(?:кнбк|bha)[._\s№-]+(\d{1,2})` + rightBound)
-	extPattern    = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
-	datePattern   = regexp.MustCompile(`[._-]\d{6,8}$`)
-	dottedPattern = regexp.MustCompile(`[._-]\d{2}[._-]\d{2}[._-]\d{2,4}$`)
+	runPattern      = regexp.MustCompile(`(?i)` + leftBound + `(?:run|рейс|r)[._\s-]+(\d{2,4})` + rightBound)
+	bhaPattern      = regexp.MustCompile(`(?i)` + leftBound + `(?:кнбк|bha)[._\s№-]+(\d{1,2})` + rightBound)
+	extPattern      = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
+	datePattern     = regexp.MustCompile(`[._-]\d{6,8}$`)
+	dottedPattern   = regexp.MustCompile(`[._-]\d{2}[._-]\d{2}[._-]\d{2,4}$`)
+	textDatePattern = regexp.MustCompile(`(?i)[._\-\s]+\d{1,2}[._\-\s]+` +
+		`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec` +
+		`|янв|фев|мар|апр|май|мая|июн|июл|авг|сен|окт|ноя|дек)[a-zа-я]*[._\-\s]+\d{2,4}$`)
 )
 
 type candidate struct {
@@ -62,6 +65,9 @@ func ExtractPadAndWell(filename string, activePads []string) (string, string) {
 			wells = append(wells, candidate{pad, pad + "-" + name[loc[2]:loc[3]], loc[0], loc[1]})
 		}
 		for _, loc := range single.FindAllStringSubmatchIndex(name, -1) {
+			if num := name[loc[2]:loc[3]]; num == pad {
+				continue // "25-25" is a pad repetition, not a well
+			}
 			wells = append(wells, candidate{pad, pad + "-" + name[loc[2]:loc[3]], loc[0], loc[1]})
 		}
 		for _, loc := range standalone.FindAllStringSubmatchIndex(name, -1) {
@@ -84,6 +90,7 @@ func normalizeName(filename string) string {
 	name := extPattern.ReplaceAllString(filename, "")
 	for changed := true; changed; {
 		trimmed := dottedPattern.ReplaceAllString(name, "")
+		trimmed = textDatePattern.ReplaceAllString(trimmed, "")
 		trimmed = datePattern.ReplaceAllString(trimmed, "")
 		changed = trimmed != name
 		name = trimmed
