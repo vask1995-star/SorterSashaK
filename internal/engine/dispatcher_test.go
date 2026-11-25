@@ -91,7 +91,7 @@ func TestDiscoverWellsPrefersLatestZSPO(t *testing.T) {
 	incoming := filepath.Join(root, "incoming")
 	cases := map[string]string{
 		"Assets_Русское_25_25.Nov.26.xlsx":            filepath.Join("400_Perform Services", "01 DD", "11 Assets"),
-		"EMS_Backload_Русское_25_База НУР_241126.msg": filepath.Join("400_Perform Services", "EMS Interfield", "Backload"),
+		"EMS_Backload_Русское_25_База НУР_241126.msg": filepath.Join("500_Demobilize Resources", "EMS Backload"),
 	}
 	for name, sub := range cases {
 		src := writeFileForTest(t, incoming, name, name)
@@ -146,7 +146,7 @@ func TestProcessBatchRoutesFiles(t *testing.T) {
 	}
 
 	wellRes := byName[wellName]
-	wellDest := filepath.Join(wellsRoot, "Well 146-03", "400_Perform Services", "ИГиРГИ", "HOR", wellName)
+	wellDest := filepath.Join(wellsRoot, "Well 146-03", "400_Perform Services", "02 MWD", "14 E-mails", "ИГиРГИ", "HOR", wellName)
 	if wellRes.Status != statusMoved {
 		t.Errorf("well file status = %q, want %q", wellRes.Status, statusMoved)
 	}
@@ -161,7 +161,7 @@ func TestProcessBatchRoutesFiles(t *testing.T) {
 	}
 
 	padRes := byName[padName]
-	padDir := filepath.Join(wellsRoot, "Well 217-04", "400_Perform Services", "СИБИНТЕК")
+	padDir := filepath.Join(wellsRoot, "Well 217-04", "400_Perform Services", "02 MWD", "14 E-mails", "СИБИНТЕК")
 	if padRes.Status != statusMoved {
 		t.Errorf("pad file status = %q, want %q", padRes.Status, statusMoved)
 	}

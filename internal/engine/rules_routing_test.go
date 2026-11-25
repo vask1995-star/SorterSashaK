@@ -8,8 +8,10 @@ import (
 )
 
 const (
-	ddBase     = "400_Perform Services/01 DD"
-	ddMornings = ddBase + "/01 Morning reports DDR"
+	ddBase       = "400_Perform Services/01 DD"
+	ddMornings   = ddBase + "/01 Morning reports DDR"
+	mwdBase      = "400_Perform Services/02 MWD"
+	winPulRunDir = mwdBase + "/03 WinPul_Critical velocity calc/200"
 )
 
 // TestRuleRoutingRegressions locks the routing of real-world DDR, АВР and
@@ -123,7 +125,7 @@ func newWinPulTestSetup(t *testing.T) (*Dispatcher, string, string) {
 	if _, _, err := d.DiscoverWells(wellsRoot); err != nil {
 		t.Fatalf("DiscoverWells: %v", err)
 	}
-	return d, incoming, filepath.Join(wellsRoot, "Well 25-09", "400_Perform Services", "WinPul", "200")
+	return d, incoming, filepath.Join(wellsRoot, "Well 25-09", winPulRunDir)
 }
 
 // TestAutoNumberKeepsExistingPrefix covers files that already carry a space,
@@ -190,12 +192,12 @@ func TestWinPulRunSubfolderRouting(t *testing.T) {
 	}{
 		{
 			name:     "1 Winpul-Russkoe25-25-09-TR-Run200.msg",
-			wantDir:  "400_Perform Services/WinPul/200",
+			wantDir:  mwdBase + "/03 WinPul_Critical velocity calc/200",
 			wantBase: "1 Winpul-Russkoe25-25-09-TR-Run200.msg",
 		},
 		{
 			name:     "Winpul-Russkoe25-25-09-report.msg",
-			wantDir:  "400_Perform Services/WinPul",
+			wantDir:  mwdBase + "/03 WinPul_Critical velocity calc",
 			wantBase: "1_Winpul-Russkoe25-25-09-report.msg",
 		},
 	}
@@ -223,7 +225,7 @@ func TestWinPulRunSubfolderRouting(t *testing.T) {
 		})
 	}
 
-	runDir := filepath.Join(wellsRoot, "Well 25-09", "400_Perform Services", "WinPul", "200")
+	runDir := filepath.Join(wellsRoot, "Well 25-09", filepath.FromSlash(winPulRunDir))
 	if !isDirectory(runDir) {
 		t.Errorf("run directory %q was not created", runDir)
 	}

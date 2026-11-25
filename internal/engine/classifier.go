@@ -10,6 +10,8 @@ import (
 )
 
 // autoNumberFolders force sequence numbering for folders handled out of band.
+// Matching is a case-insensitive substring check, so "winpul" also covers
+// "03 WinPul_Critical velocity calc" and "tfo" covers "02 TFO/{run}".
 var autoNumberFolders = []string{"tool test", "сибинтек", "tfo", "winpul"}
 
 // gluedRunPattern catches "Run200"-style names the separator-bound parser misses.
