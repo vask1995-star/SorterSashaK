@@ -114,16 +114,16 @@
       "extensions": ["xlsx", "xls", "doc", "docx", "msg"]
     },
     {
-      "name": "Actual BHA",
-      "target_subfolder": "400_Perform Services/01 DD/04 Actual BHA",
-      "keywords": ["actual bha", "actual_bha", "фактический кнбк"],
-      "extensions": []
-    },
-    {
       "name": "Fishing",
       "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
       "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг", "фото сборки"],
       "extensions": ["pdf", "docx", "xlsx", "xls", "xlsm"]
+    },
+    {
+      "name": "Actual BHA",
+      "target_subfolder": "400_Perform Services/01 DD/04 Actual BHA",
+      "keywords": ["actual bha", "actual_bha", "фактический кнбк", "кнбк№", "кнбк №", "кнбк_", "кнбк "],
+      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx"]
     },
     {
       "name": "JPR",
@@ -134,7 +134,7 @@
     {
       "name": "BHA Reports",
       "target_subfolder": "400_Perform Services/01 DD/05 BHA reports",
-      "keywords": ["bha report", "bha_report", "отчет кнбк", "кнбк", "bha performance", "bha perfomance"],
+      "keywords": ["bha report", "bha performance", "bha perfomance", "отчет кнбк", "отчёт кнбк"],
       "extensions": []
     },
     {

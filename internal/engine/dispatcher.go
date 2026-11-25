@@ -24,9 +24,10 @@ var fallbackWellPattern = regexp.MustCompile(`(?i)well[._\s-]+([0-9]{1,4}(?:[-_]
 
 // Dispatcher routes incoming files into well folders discovered on disk.
 type Dispatcher struct {
-	Rules    *models.RulesConfig
-	WellsMap map[string]string
-	PadsMap  map[string]string
+	Rules       *models.RulesConfig
+	WellsMap    map[string]string
+	PadsMap     map[string]string
+	SerialWells map[string]string
 }
 
 func NewDispatcher(rules *models.RulesConfig) *Dispatcher {
@@ -44,6 +45,7 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 	}
 	d.WellsMap = make(map[string]string)
 	d.PadsMap = make(map[string]string)
+	d.SerialWells = nil
 
 	padWells := make(map[string][]wellEntry)
 	wellsCount := 0
@@ -123,8 +125,15 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 	if pad == "" && well == "" {
 		pad, well = entityFromPDF(filePath, d.Rules.ActivePads)
 	}
+	note := ""
+	if pad == "" && well == "" {
+		if serialWell, serial := d.resolveWellBySerial(fileName, incomingDir); serialWell != "" {
+			well = serialWell
+			note = "[Серийник " + serial + " -> Скв " + well + "]"
+		}
+	}
 
-	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well)}
+	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well), Message: note}
 	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, well, sub)
 
 	duplicate, existing, err := FindDuplicateInDir(filePath, destDir)
@@ -133,17 +142,17 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 		return res
 	}
 	if duplicate {
-		res.Status, res.Message = statusSkipped, "Дубликат: "+existing
+		res.Status, res.Message = statusSkipped, withNote(note, "Дубликат: "+existing)
 		if dryRun {
-			res.Status, res.Message = statusDryRun, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing
+			res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
 		}
 		return res
 	}
 
 	if existing, ok := FindExistingTargetName(fileName, destDir, autoNumber); ok {
-		res.Status, res.Message = statusSkipped, "Дубликат (имя уже существует): "+existing
+		res.Status, res.Message = statusSkipped, withNote(note, "Дубликат (имя уже существует): "+existing)
 		if dryRun {
-			res.Status, res.Message = statusDryRun, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing
+			res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
 		}
 		return res
 	}
@@ -180,6 +189,8 @@ func (d *Dispatcher) ProcessBatch(incomingDir string, dryRun bool, onProgress fu
 			files = append(files, filepath.Join(incomingDir, entry.Name()))
 		}
 	}
+
+	d.SerialWells = d.buildSerialIndex(incomingDir)
 
 	results := make([]models.DispatchResult, 0, len(files))
 	for idx, file := range files {

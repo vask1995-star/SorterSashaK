@@ -1,17 +1,24 @@
 package engine
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // TestClassifyRegressionGaps locks the routing of real files that used to fall
 // into _UNRESOLVED/UNCLASSIFIED_RULES or the wrong category folder.
 func TestClassifyRegressionGaps(t *testing.T) {
 	rules := loadRulesForTest(t)
 	cases := map[string]string{
-		"34-02-500 BHA Perfomance.pdf":                     ddBase + "/05 BHA reports",
-		"34-02-500 Jar Performance #11118038.pdf":          ddBase + "/17 MPR - JPR/JPR",
-		"Russkoe 34-02 EOWR.doc":                           "600_Complete Reports/02 EOWR/2 - FINAL REPORT",
-		"Russkoe 34-02-500 Фотофишинг_155.6mm_ВЗД_LWD.pdf": ddBase + "/13 Fishing diagrams",
-		"Fishing_34_34-02_КНБК №4_155.6 .xlsx.xlsm":        ddBase + "/13 Fishing diagrams",
+		"34-02-500 BHA Perfomance.pdf": ddBase + "/05 BHA reports",
+		"Русское_34-02-500_КНБК№5_155.6mm_горизонт FB_ВЗД_LWD.xlsx": ddBase + "/04 Actual BHA",
+		"Русское_34-02-500_КНБК№5_155.6mm_горизонт FB_ВЗД_ LWD.pdf": ddBase + "/04 Actual BHA",
+		"34-02-500 Jar Performance #11118038.pdf":                   ddBase + "/17 MPR - JPR/JPR",
+		"Russkoe 34-02 EOWR.doc": "600_Complete Reports/02 EOWR/2 - FINAL REPORT",
+		"Russkoe 34-02-500 Фотофишинг_155.6mm_ВЗД_LWD.pdf":                      ddBase + "/13 Fishing diagrams",
+		"Fishing_34_34-02_КНБК №4_155.6 .xlsx.xlsm":                             ddBase + "/13 Fishing diagrams",
 		"Форма_Фото сборки_КНБК№5_Русское КП34 Скв34-02_155.6mm_FB_ВЗД_LWD.pdf": ddBase + "/13 Fishing diagrams",
 		"TNG-RUS-34-02-1-Performance report-155.6-Run 500-MD 2020.xlsx":         ddBase + "/10 Drilling parameters & Slide Sheet",
 		"RUSS_34_34-02_BS_INCL_MD_2020м.xlsx":                                   ddBase + "/03 Survey",
@@ -47,5 +54,61 @@ func TestDeleteRuleRequiresEquipmentAct(t *testing.T) {
 	const name = "2026.11.24_Русское_КП-25_скв_25-09 Акт АВР по ННБ.xlsx"
 	if _, _, _, deleteFile := ClassifyFileRule(name, rules.CategoryRules); deleteFile {
 		t.Fatalf("%s: must not be deleted", name)
+	}
+}
+
+// TestSerialLookupResolvesWell covers a run report with no pad/well in its name
+// or text: the well comes from the equipment serial of sibling/archived files.
+func TestSerialLookupResolvesWell(t *testing.T) {
+	const (
+		target  = "Наработка ДР3-120 №250-100012241_.pdf"
+		sibling = "34-02-500 MPR #250_100012241.pdf"
+		note    = "[Серийник 250-100012241 -> Скв 34-02]"
+	)
+	wantDir := filepath.Join(ddBase, "17 MPR - JPR", "Наработка ВЗД")
+
+	t.Run("incoming sibling", func(t *testing.T) {
+		d, wellDir, incoming := newSerialSetup(t)
+		writeFileForTest(t, incoming, sibling, "sibling payload")
+		assertSerialRoute(t, d, writeFileForTest(t, incoming, target, "run report"), incoming, wellDir, wantDir, note)
+	})
+
+	t.Run("archive file", func(t *testing.T) {
+		d, wellDir, incoming := newSerialSetup(t)
+		archive := filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/17 MPR - JPR/MPR"))
+		writeFileForTest(t, archive, sibling, "archived payload")
+		assertSerialRoute(t, d, writeFileForTest(t, incoming, target, "run report"), incoming, wellDir, wantDir, note)
+	})
+}
+
+func newSerialSetup(t *testing.T) (*Dispatcher, string, string) {
+	t.Helper()
+	root := t.TempDir()
+	const wellDirName = "Well 34-02"
+	wellsRoot, incoming := filepath.Join(root, "wells"), filepath.Join(root, "incoming")
+	if err := os.MkdirAll(filepath.Join(wellsRoot, wellDirName), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	d := NewDispatcher(loadRulesForTest(t))
+	if _, _, err := d.DiscoverWells(wellsRoot); err != nil {
+		t.Fatalf("DiscoverWells: %v", err)
+	}
+	return d, filepath.Join(wellsRoot, wellDirName), incoming
+}
+
+func assertSerialRoute(t *testing.T, d *Dispatcher, src, incoming, wellDir, wantDir, note string) {
+	t.Helper()
+	res := d.ProcessFile(src, incoming, true)
+	if res.Status != statusDryRun {
+		t.Fatalf("status = %q, want %q (%s)", res.Status, statusDryRun, res.Message)
+	}
+	if res.WellID != "34-02" {
+		t.Errorf("WellID = %q, want 34-02", res.WellID)
+	}
+	if got := filepath.Dir(res.TargetPath); got != filepath.Join(wellDir, filepath.FromSlash(wantDir)) {
+		t.Errorf("target dir = %q, want %q", got, filepath.Join(wellDir, filepath.FromSlash(wantDir)))
+	}
+	if !strings.Contains(res.Message, note) {
+		t.Errorf("message = %q, want note %q", res.Message, note)
 	}
 }
