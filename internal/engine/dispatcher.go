@@ -132,6 +132,14 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 		return res
 	}
 
+	if existing, ok := FindExistingTargetName(fileName, destDir, autoNumber); ok {
+		res.Status, res.Message = statusSkipped, "Дубликат (имя уже существует): "+existing
+		if dryRun {
+			res.Status, res.Message = statusDryRun, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing
+		}
+		return res
+	}
+
 	res.TargetPath = ResolveTargetFilename(fileName, destDir, autoNumber)
 	if dryRun {
 		res.Status = statusDryRun

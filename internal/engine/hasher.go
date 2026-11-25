@@ -104,10 +104,26 @@ func NextSequenceNumber(destDir string) int {
 	return totalFiles + 1
 }
 
+// FindExistingTargetName reports the base name when destDir already holds a
+// file under exactly that name. Plain files and already-numbered files are
+// treated as duplicates; only unnumbered auto-numbered files fall through to
+// the sequence/copy logic.
+func FindExistingTargetName(srcFilename, destDir string, autoNumber bool) (string, bool) {
+	name := filepath.Base(srcFilename)
+	if autoNumber && !leadingSeqPattern.MatchString(name) {
+		return "", false
+	}
+	if pathExists(filepath.Join(destDir, name)) {
+		return name, true
+	}
+	return "", false
+}
+
 // ResolveTargetFilename builds the destination path for srcFilename.
 // When autoNumber is set the file is prefixed with the next sequence number
 // unless it already carries a space/underscore/hyphen prefix of its own;
-// on collision a _copyN suffix keeps the existing file intact.
+// on collision a defensive _copyN suffix keeps the existing file intact
+// (callers normally pre-check with FindExistingTargetName).
 func ResolveTargetFilename(srcFilename, destDir string, autoNumber bool) string {
 	baseName := filepath.Base(srcFilename)
 	name := baseName
