@@ -205,7 +205,8 @@
       "name": "EOWR",
       "target_subfolder": "600_Complete Reports/02 EOWR/2 - FINAL REPORT",
       "keywords": ["eowr", "end of well report", "окончательный отчет"],
-      "extensions": []
+      "extensions": [],
+      "overwrite": true
     },
     {
       "name": "Наработка ВЗД",

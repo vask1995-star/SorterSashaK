@@ -55,6 +55,25 @@ func TestOverwriteRuleReplacesExistingFile(t *testing.T) {
 	}
 }
 
+// TestEOWRRuleOverwritesFinalReport replaces a revised final well report.
+func TestEOWRRuleOverwritesFinalReport(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 154-05")
+	const name, sub = "Russkoe 154-05 EOWR.doc", "600_Complete Reports/02 EOWR/2 - FINAL REPORT"
+	destDir := filepath.Join(wellsRoot, "Well 154-05", filepath.FromSlash(sub))
+	writeFileForTest(t, destDir, name, "old report")
+	src := writeFileForTest(t, incoming, name, "new report")
+	res := d.ProcessFile(src, incoming, false)
+	if res.Status != statusMoved || !strings.Contains(res.Message, "[ЗАМЕНЁН]") {
+		t.Fatalf("live = %q / %q", res.Status, res.Message)
+	}
+	if want := filepath.Join(destDir, name); res.TargetPath != want {
+		t.Errorf("target = %q, want %q", res.TargetPath, want)
+	}
+	if got := readContent(t, filepath.Join(destDir, name)); got != "new report" {
+		t.Errorf("dest content = %q, want new report", got)
+	}
+}
+
 // TestCLRusTFOAndSRNNBRouting locks CL-RUS TFO run buckets and СР_ННБ DDR files.
 func TestCLRusTFOAndSRNNBRouting(t *testing.T) {
 	d, wellsRoot, incoming := newWellSetup(t, "Well 146-06", "Well 166-07Б")
