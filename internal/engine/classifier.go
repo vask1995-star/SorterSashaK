@@ -32,14 +32,8 @@ func ClassifyFileRule(filename string, rules []models.CategoryRule) (targetSubfo
 			run = match[1]
 		}
 	}
-	lowerName := strings.ToLower(filename)
-	ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(filename)), ".")
-
 	for _, rule := range rules {
-		if len(rule.Extensions) > 0 && !hasExtension(rule.Extensions, ext) {
-			continue
-		}
-		if !matchesRule(rule, lowerName) {
+		if !ruleMatchesFile(rule, filename) {
 			continue
 		}
 		if rule.Delete {
@@ -53,6 +47,24 @@ func ClassifyFileRule(filename string, rules []models.CategoryRule) (targetSubfo
 		return sub, run, rule.AutoNumber || hasAutoNumberFolder(sub), false
 	}
 	return "_UNCLASSIFIED", run, false, false
+}
+
+// findRule returns the first rule that matches a filename, or nil.
+func findRule(filename string, rules []models.CategoryRule) *models.CategoryRule {
+	for i := range rules {
+		if ruleMatchesFile(rules[i], filename) {
+			return &rules[i]
+		}
+	}
+	return nil
+}
+
+func ruleMatchesFile(rule models.CategoryRule, filename string) bool {
+	ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(filename)), ".")
+	if len(rule.Extensions) > 0 && !hasExtension(rule.Extensions, ext) {
+		return false
+	}
+	return matchesRule(rule, strings.ToLower(filename))
 }
 
 func matchesRule(rule models.CategoryRule, lowerName string) bool {

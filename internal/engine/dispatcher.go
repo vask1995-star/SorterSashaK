@@ -75,49 +75,13 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 	return wellsCount, len(padWells), nil
 }
 
-// ResolveDestinationDir maps an entity and category onto a target folder.
-func (d *Dispatcher) ResolveDestinationDir(incomingDir, pad, well, targetSubfolder string) (string, bool) {
-	unresolvedRoot := filepath.Join(incomingDir, "_UNRESOLVED")
-
-	if targetSubfolder == "_UNCLASSIFIED" {
-		entity := "UNKNOWN_ENTITY"
-		if well != "" {
-			entity = well
-		} else if pad != "" {
-			entity = "PAD_" + pad
-		}
-		return filepath.Join(unresolvedRoot, "UNCLASSIFIED_RULES", entity), true
-	}
-
-	sub := filepath.FromSlash(targetSubfolder)
-	if well != "" {
-		if wellPath, ok := d.lookupWell(well); ok {
-			return filepath.Join(wellPath, sub), false
-		}
-		return filepath.Join(unresolvedRoot, "WELL_NOT_FOUND_ON_DISK", "WELL_"+well), true
-	}
-	if pad != "" {
-		if padPath, ok := d.PadsMap[pad]; ok {
-			return filepath.Join(padPath, sub), false
-		}
-		return filepath.Join(unresolvedRoot, "PAD_NOT_FOUND_ON_DISK", "PAD_"+pad), true
-	}
-	return filepath.Join(unresolvedRoot, "UNKNOWN_PAD_OR_WELL"), true
-}
-
-func (d *Dispatcher) lookupWell(well string) (string, bool) {
-	if wellPath, ok := d.WellsMap[well]; ok {
-		return wellPath, true
-	}
-	wellPath, ok := d.WellsMap[strings.ReplaceAll(well, "-", "")]
-	return wellPath, ok
-}
-
 // ProcessFile classifies, resolves and (unless dryRun) moves a single file.
 func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) models.DispatchResult {
 	fileName := filepath.Base(filePath)
 	pad, well := parser.ExtractPadAndWell(fileName, d.Rules.ActivePads)
 	sub, _, autoNumber, deleteFile := ClassifyFileRule(fileName, d.Rules.CategoryRules)
+	rule := findRule(fileName, d.Rules.CategoryRules)
+	overwrite := rule != nil && rule.Overwrite
 
 	if deleteFile {
 		return deleteByRule(filePath, fileName, dryRun)
@@ -133,40 +97,64 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 		}
 	}
 
+	wellForLookup := well
+	if well != "" {
+		if _, resolved, wellNote, ok := d.ResolveWell(pad, well); ok {
+			wellForLookup, note = resolved, withNote(note, wellNote)
+		}
+	}
+
 	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well), Message: note}
-	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, well, sub)
+	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
 
-	duplicate, existing, err := FindDuplicateInDir(filePath, destDir)
-	if err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return res
-	}
-	if duplicate {
-		res.Status, res.Message = statusSkipped, withNote(note, "Дубликат: "+existing)
-		if dryRun {
-			res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
+	if !overwrite {
+		duplicate, existing, err := FindDuplicateInDir(filePath, destDir)
+		if err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
 		}
-		return res
-	}
-
-	if existing, ok := FindExistingTargetName(fileName, destDir, autoNumber); ok {
-		res.Status, res.Message = statusSkipped, withNote(note, "Дубликат (имя уже существует): "+existing)
-		if dryRun {
-			res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
+		if duplicate {
+			res.Status, res.Message = statusSkipped, withNote(note, "Дубликат: "+existing)
+			if dryRun {
+				res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
+			}
+			return res
 		}
-		return res
+
+		if existing, ok := FindExistingTargetName(fileName, destDir, autoNumber); ok {
+			res.Status, res.Message = statusSkipped, withNote(note, "Дубликат (имя уже существует): "+existing)
+			if dryRun {
+				res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
+			}
+			return res
+		}
 	}
 
-	res.TargetPath = ResolveTargetFilename(fileName, destDir, autoNumber)
+	if overwrite {
+		res.TargetPath = filepath.Join(destDir, fileName)
+	} else {
+		res.TargetPath = ResolveTargetFilename(fileName, destDir, autoNumber)
+	}
+	replacing := overwrite && pathExists(res.TargetPath)
+
 	if dryRun {
 		res.Status = statusDryRun
+		if replacing {
+			res.Message = withNote(note, "[ЗАМЕНА СУЩЕСТВУЮЩЕГО] -> "+res.TargetPath)
+		}
 		return res
 	}
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
-	if err := moveFile(filePath, res.TargetPath); err != nil {
+	if replacing {
+		if err := overwriteFile(filePath, res.TargetPath); err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
+		res.Message = withNote(note, "[ЗАМЕНЁН] "+res.TargetPath)
+	} else if err := moveFile(filePath, res.TargetPath); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
@@ -175,6 +163,15 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 		res.Status = statusQuarantine
 	}
 	return res
+}
+
+// overwriteFile replaces dst with src, removing the old file first on Windows
+// where rename cannot clobber an existing target.
+func overwriteFile(src, dst string) error {
+	if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return moveFile(src, dst)
 }
 
 // ProcessBatch dispatches every visible regular file in incomingDir.

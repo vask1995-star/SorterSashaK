@@ -8,6 +8,7 @@ type CategoryRule struct {
 	RunSubfolder       bool     `json:"run_subfolder,omitempty"`
 	AutoNumber         bool     `json:"auto_number,omitempty"`
 	Delete             bool     `json:"delete,omitempty"`
+	Overwrite          bool     `json:"overwrite,omitempty"`
 	Keywords           []string `json:"keywords"`
 	Extensions         []string `json:"extensions"`
 }

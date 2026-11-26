@@ -1,0 +1,112 @@
+package engine
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const mrBase = "400_Perform Services/01 DD/01 Morning reports DDR/MR"
+
+func newWellSetup(t *testing.T, dirNames ...string) (*Dispatcher, string, string) {
+	t.Helper()
+	root := t.TempDir()
+	wellsRoot, incoming := filepath.Join(root, "wells"), filepath.Join(root, "incoming")
+	for _, name := range dirNames {
+		if err := os.MkdirAll(filepath.Join(wellsRoot, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := NewDispatcher(loadRulesForTest(t))
+	if _, _, err := d.DiscoverWells(wellsRoot); err != nil {
+		t.Fatalf("DiscoverWells: %v", err)
+	}
+	return d, wellsRoot, incoming
+}
+
+// TestOverwriteRuleReplacesExistingFile covers "Реализация ПКМ ГУД": duplicate
+// checks are skipped and an already-filed MR is replaced instead of copied.
+func TestOverwriteRuleReplacesExistingFile(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 166-07")
+	const name = "Реализация ПКМ ГУД_Русское_КП-166_скв.166-07.xlsx"
+	wellDir := filepath.Join(wellsRoot, "Well 166-07")
+	destDir := filepath.Join(wellDir, filepath.FromSlash(mrBase))
+	destPath := filepath.Join(destDir, name)
+	writeFileForTest(t, destDir, name, "old payload")
+	src := writeFileForTest(t, incoming, name, "new payload")
+
+	dry := d.ProcessFile(src, incoming, true)
+	if dry.Status != statusDryRun || !strings.Contains(dry.Message, "[ЗАМЕНА СУЩЕСТВУЮЩЕГО]") {
+		t.Fatalf("dry-run = %q / %q", dry.Status, dry.Message)
+	}
+	if dry.TargetPath != destPath {
+		t.Errorf("target = %q, want %q", dry.TargetPath, destPath)
+	}
+
+	live := d.ProcessFile(src, incoming, false)
+	if live.Status != statusMoved || !strings.Contains(live.Message, "[ЗАМЕНЁН]") {
+		t.Fatalf("live = %q / %q", live.Status, live.Message)
+	}
+	if got := readContent(t, destPath); got != "new payload" {
+		t.Errorf("dest content = %q, want new payload", got)
+	}
+}
+
+// TestCLRusTFOAndSRNNBRouting locks CL-RUS TFO run buckets and СР_ННБ DDR files.
+func TestCLRusTFOAndSRNNBRouting(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 146-06", "Well 166-07Б")
+	cases := []struct {
+		name, wellDir, wantSub string
+	}{
+		{
+			name:    "1 CL-RUS-BUR-ROC-400-Russkoe-146-146-06-Run100.msg",
+			wellDir: "Well 146-06",
+			wantSub: "400_Perform Services/02 MWD/02 TFO/100",
+		},
+		{
+			name:    "2026.11.25_Русское_КП-166_скв.166-07Б_СР_ННБ.xlsx",
+			wellDir: "Well 166-07Б",
+			wantSub: "400_Perform Services/01 DD/01 Morning reports DDR/DDR",
+		},
+	}
+	for _, tc := range cases {
+		res := d.ProcessFile(writeFileForTest(t, incoming, tc.name, "payload"), incoming, true)
+		wantDir := filepath.Join(wellsRoot, tc.wellDir, filepath.FromSlash(tc.wantSub))
+		if got := filepath.Dir(res.TargetPath); got != wantDir {
+			t.Errorf("%s: dir = %q, want %q", tc.name, got, wantDir)
+		}
+		if base := filepath.Base(res.TargetPath); base != tc.name {
+			t.Errorf("%s: name = %q, want unchanged", tc.name, base)
+		}
+	}
+}
+
+func readContent(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return string(data)
+}
+
+// TestWellSuffixFallback routes "166-07" files to the newest suffixed well.
+func TestWellSuffixFallback(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t,
+		"000001-Well 166-07А", "000002-Well 166-07Б")
+	best := filepath.Join(wellsRoot, "000002-Well 166-07Б")
+	cases := map[string]string{
+		"4 RE_ TFO 166 well 166-07 Run 200 (TR).msg":                  "400_Perform Services/02 MWD/02 TFO/200",
+		"TNG-RUS-166-07-Performance report-220.7-Run 200-MD 677.xlsx": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
+	}
+	for name, sub := range cases {
+		res := d.ProcessFile(writeFileForTest(t, incoming, name, "payload"), incoming, true)
+		if want := filepath.Join(best, filepath.FromSlash(sub)); filepath.Dir(res.TargetPath) != want {
+			t.Errorf("%s: dir = %q, want %q", name, filepath.Dir(res.TargetPath), want)
+		}
+		if !strings.Contains(res.Message, "[Скв 166-07 -> 166-07Б]") {
+			t.Errorf("%s: message = %q, want suffix note", name, res.Message)
+		}
+	}
+}

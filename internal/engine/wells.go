@@ -1,8 +1,10 @@
 package engine
 
 import (
+	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 var zspoPrefixPattern = regexp.MustCompile(`^(\d{6,12})-`)
@@ -45,4 +47,85 @@ func latestWell(wells []wellEntry) wellEntry {
 		}
 	}
 	return best
+}
+
+// ResolveDestinationDir maps an entity and category onto a target folder.
+func (d *Dispatcher) ResolveDestinationDir(incomingDir, pad, well, targetSubfolder string) (string, bool) {
+	unresolvedRoot := filepath.Join(incomingDir, "_UNRESOLVED")
+
+	if targetSubfolder == "_UNCLASSIFIED" {
+		entity := "UNKNOWN_ENTITY"
+		if well != "" {
+			entity = well
+		} else if pad != "" {
+			entity = "PAD_" + pad
+		}
+		return filepath.Join(unresolvedRoot, "UNCLASSIFIED_RULES", entity), true
+	}
+
+	sub := filepath.FromSlash(targetSubfolder)
+	if well != "" {
+		if wellPath, ok := d.lookupWell(well); ok {
+			return filepath.Join(wellPath, sub), false
+		}
+		return filepath.Join(unresolvedRoot, "WELL_NOT_FOUND_ON_DISK", "WELL_"+well), true
+	}
+	if pad != "" {
+		if padPath, ok := d.PadsMap[pad]; ok {
+			return filepath.Join(padPath, sub), false
+		}
+		return filepath.Join(unresolvedRoot, "PAD_NOT_FOUND_ON_DISK", "PAD_"+pad), true
+	}
+	return filepath.Join(unresolvedRoot, "UNKNOWN_PAD_OR_WELL"), true
+}
+
+func (d *Dispatcher) lookupWell(well string) (string, bool) {
+	if wellPath, ok := d.WellsMap[well]; ok {
+		return wellPath, true
+	}
+	wellPath, ok := d.WellsMap[strings.ReplaceAll(well, "-", "")]
+	return wellPath, ok
+}
+
+// ResolveWell resolves a well to its on-disk directory. When the exact well is
+// absent it falls back to a letter-suffixed sibling ("166-07" -> "166-07Б"),
+// preferring the newest ZSPO, and reports the substitution as a note.
+func (d *Dispatcher) ResolveWell(pad, well string) (path, resolvedWell, note string, ok bool) {
+	if wellPath, found := d.lookupWell(well); found {
+		return wellPath, well, "", true
+	}
+	if cand, candPath, found := d.findSuffixedWell(well); found {
+		return candPath, cand, "[Скв " + well + " -> " + cand + "]", true
+	}
+	return "", "", "", false
+}
+
+func (d *Dispatcher) findSuffixedWell(well string) (string, string, bool) {
+	var best wellEntry
+	bestPath := ""
+	found := false
+	for key, path := range d.WellsMap {
+		if !strings.Contains(key, "-") {
+			continue
+		}
+		suffix := strings.TrimPrefix(key, well)
+		if suffix == key || !isWellLetterSuffix(suffix) {
+			continue
+		}
+		entry := wellEntry{well: key, zspo: parseZSPO(filepath.Base(path))}
+		if !found || isNewerWell(entry, best) {
+			best, bestPath, found = entry, path, true
+		}
+	}
+	return best.well, bestPath, found
+}
+
+func isWellLetterSuffix(s string) bool {
+	runes := []rune(s)
+	if len(runes) != 1 {
+		return false
+	}
+	r := runes[0]
+	return (r >= 'А' && r <= 'Я') || (r >= 'а' && r <= 'я') ||
+		(r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z')
 }

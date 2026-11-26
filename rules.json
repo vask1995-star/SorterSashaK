@@ -73,8 +73,9 @@
     {
       "name": "TFO",
       "target_subfolder": "400_Perform Services/02 MWD/02 TFO/{run}",
+      "run_subfolder": true,
       "auto_number": true,
-      "keywords": ["tfo"],
+      "keywords": ["tfo", "cl-rus-bur-roc-400", "cl-rus-"],
       "extensions": []
     },
     {
@@ -103,6 +104,13 @@
       "extensions": []
     },
     {
+      "name": "Реализация ПКМ ГУД",
+      "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/MR",
+      "keywords": ["реализация пкм гуд", "реализация пкм"],
+      "extensions": ["xlsx", "xlsm", "xls", "pdf"],
+      "overwrite": true
+    },
+    {
       "name": "Morning Report (MR)",
       "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/MR",
       "keywords": ["morning report"],
@@ -117,7 +125,7 @@
     {
       "name": "DDR",
       "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/DDR",
-      "keywords": ["ddr", "daily drilling", "суточный рапорт", "утренний рапорт"],
+      "keywords": ["ddr", "daily drilling", "суточный рапорт", "утренний рапорт", "ср_ннб", "ср ннб"],
       "extensions": ["xlsx", "xls", "doc", "docx", "msg"]
     },
     {
