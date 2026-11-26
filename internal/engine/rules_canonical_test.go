@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -159,7 +160,10 @@ func TestWinPulDuplicateDetection(t *testing.T) {
 	if res.Status != statusSkipped {
 		t.Fatalf("status = %q, want %q (%s)", res.Status, statusSkipped, res.Message)
 	}
-	if !pathExists(src) {
-		t.Errorf("duplicate source %q must stay in place", src)
+	if pathExists(src) {
+		t.Errorf("duplicate source %q must be moved out of incoming", src)
+	}
+	if !pathExists(filepath.Join(incoming, "_DUPLICATES", name)) {
+		t.Errorf("duplicate %q was not parked in _DUPLICATES", name)
 	}
 }

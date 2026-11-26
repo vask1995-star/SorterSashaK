@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -114,18 +113,12 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 			return res
 		}
 		if duplicate {
-			res.Status, res.Message = statusSkipped, withNote(note, "Дубликат: "+existing)
-			if dryRun {
-				res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
-			}
+			handleDuplicate(filePath, incomingDir, existing, note, dryRun, &res)
 			return res
 		}
 
 		if existing, ok := FindExistingTargetName(fileName, destDir, autoNumber); ok {
-			res.Status, res.Message = statusSkipped, withNote(note, "Дубликат (имя уже существует): "+existing)
-			if dryRun {
-				res.Status, res.Message = statusDryRun, withNote(note, "[ПРОПУЩЕН: ДУБЛИКАТ] "+existing)
-			}
+			handleDuplicate(filePath, incomingDir, existing, note, dryRun, &res)
 			return res
 		}
 	}
@@ -165,15 +158,6 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 	return res
 }
 
-// overwriteFile replaces dst with src, removing the old file first on Windows
-// where rename cannot clobber an existing target.
-func overwriteFile(src, dst string) error {
-	if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return moveFile(src, dst)
-}
-
 // ProcessBatch dispatches every visible regular file in incomingDir.
 func (d *Dispatcher) ProcessBatch(incomingDir string, dryRun bool, onProgress func(int, int, models.DispatchResult)) []models.DispatchResult {
 	entries, err := os.ReadDir(incomingDir)
@@ -198,31 +182,6 @@ func (d *Dispatcher) ProcessBatch(incomingDir string, dryRun bool, onProgress fu
 		}
 	}
 	return results
-}
-
-// moveFile renames src to dst, falling back to copy+remove across volumes.
-func moveFile(src, dst string) error {
-	if err := os.Rename(src, dst); err == nil {
-		return nil
-	}
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	if _, err = io.Copy(out, in); err != nil {
-		out.Close()
-		return err
-	}
-	if err = out.Close(); err != nil {
-		return err
-	}
-	return os.Remove(src)
 }
 
 func displayWellID(pad, well string) string {

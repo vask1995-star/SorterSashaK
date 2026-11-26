@@ -192,7 +192,10 @@ func TestProcessBatchRoutesFiles(t *testing.T) {
 	if dup.Status != statusSkipped {
 		t.Errorf("duplicate status = %q, want %q", dup.Status, statusSkipped)
 	}
-	if !pathExists(repeat) {
-		t.Errorf("duplicate source %q should stay in place", repeat)
+	if pathExists(repeat) {
+		t.Errorf("duplicate source %q should be moved out of incoming", repeat)
+	}
+	if !pathExists(filepath.Join(incoming, "_DUPLICATES", wellName)) {
+		t.Errorf("duplicate %q was not parked in _DUPLICATES", wellName)
 	}
 }

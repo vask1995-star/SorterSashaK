@@ -8,8 +8,8 @@ import (
 )
 
 // TestDuplicateTargetNameSkipped locks that an identical filename already
-// present in the destination folder is reported as SKIPPED instead of spawning
-// a _copyN sibling, even when the payload bytes differ (MAPI headers etc.).
+// present in the destination folder is parked in _DUPLICATES during a live run
+// instead of spawning a _copyN sibling, even when payload bytes differ.
 func TestDuplicateTargetNameSkipped(t *testing.T) {
 	const (
 		interfield = "RE_ EMS_Interfield_Русское_25_Русское_25_211126.msg"
@@ -36,28 +36,90 @@ func TestDuplicateTargetNameSkipped(t *testing.T) {
 				t.Fatal(err)
 			}
 			writeFileForTest(t, destDir, c.name, "original MAPI payload")
+			dupDir := filepath.Join(incoming, "_DUPLICATES")
+
 			src := writeFileForTest(t, incoming, c.name, "different MAPI payload")
+			dry := d.ProcessFile(src, incoming, true)
+			if dry.Status != statusDryRun || !strings.Contains(dry.Message, "[ПРОПУЩЕН: ДУБЛИКАТ]") {
+				t.Fatalf("dry-run = %q / %q", dry.Status, dry.Message)
+			}
+			if !pathExists(src) {
+				t.Errorf("dry-run moved incoming file %q", src)
+			}
+			if pathExists(dupDir) {
+				t.Errorf("dry-run created %q", dupDir)
+			}
 
 			res := d.ProcessFile(src, incoming, false)
 			if res.Status != statusSkipped {
 				t.Fatalf("status = %q, message = %q, want %q", res.Status, res.Message, statusSkipped)
 			}
-			if !strings.Contains(res.Message, "Дубликат") {
-				t.Errorf("message = %q, want duplicate notice", res.Message)
+			if !strings.Contains(res.Message, "[ДУБЛИКАТ -> _DUPLICATES]") {
+				t.Errorf("message = %q, want duplicate-parking notice", res.Message)
 			}
-			if !pathExists(src) {
-				t.Errorf("incoming file %q was moved, want it left in place", src)
+			assertParkedDuplicate(t, src, filepath.Join(dupDir, c.name), "different MAPI payload")
+
+			src = writeFileForTest(t, incoming, c.name, "second duplicate payload")
+			if res = d.ProcessFile(src, incoming, false); res.Status != statusSkipped {
+				t.Fatalf("second live = %q / %q", res.Status, res.Message)
 			}
-			entries, err := os.ReadDir(destDir)
+			assertParkedDuplicate(t, src, filepath.Join(dupDir, c.name), "second duplicate payload")
+			entries, err := os.ReadDir(dupDir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(entries) != 1 {
-				t.Errorf("dest dir holds %d entries, want 1 (no _copyN)", len(entries))
+			if len(entries) != 1 || entries[0].Name() != c.name {
+				t.Errorf("_DUPLICATES entries = %v, want only %q", entryNames(entries), c.name)
 			}
-			if entries[0].Name() != c.name {
-				t.Errorf("dest entry = %q, want %q", entries[0].Name(), c.name)
+
+			destEntries, err := os.ReadDir(destDir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(destEntries) != 1 || destEntries[0].Name() != c.name {
+				t.Errorf("dest entries = %v, want only %q (no _copyN)", entryNames(destEntries), c.name)
 			}
 		})
 	}
+}
+
+// TestContentHashDuplicateMovedToDuplicates covers the hash branch: a different
+// filename with identical bytes is parked under its own name in _DUPLICATES.
+func TestContentHashDuplicateMovedToDuplicates(t *testing.T) {
+	d, incoming, _ := newWinPulTestSetup(t)
+	wellPath := d.WellsMap["25-09"]
+	destDir := filepath.Join(wellPath, filepath.FromSlash("300_Mobilize Resourses/02 EMS/Interfield"))
+	if err := os.MkdirAll(destDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFileForTest(t, destDir, "stored.msg", "same payload")
+	const name = "RE_ EMS_Interfield_Русское_25_Русское_25_duplicate.msg"
+	src := writeFileForTest(t, incoming, name, "same payload")
+
+	res := d.ProcessFile(src, incoming, false)
+	if res.Status != statusSkipped || !strings.Contains(res.Message, "[ДУБЛИКАТ -> _DUPLICATES]") {
+		t.Fatalf("got %q / %q, want parked duplicate", res.Status, res.Message)
+	}
+	assertParkedDuplicate(t, src, filepath.Join(incoming, "_DUPLICATES", name), "same payload")
+}
+
+func assertParkedDuplicate(t *testing.T, src, parked, wantContent string) {
+	t.Helper()
+	if pathExists(src) {
+		t.Errorf("incoming file %q was not moved", src)
+	}
+	if !pathExists(parked) {
+		t.Fatalf("parked duplicate %q missing", parked)
+	}
+	if got := readContent(t, parked); got != wantContent {
+		t.Errorf("parked content = %q, want %q", got, wantContent)
+	}
+}
+
+func entryNames(entries []os.DirEntry) []string {
+	names := make([]string, len(entries))
+	for i, entry := range entries {
+		names[i] = entry.Name()
+	}
+	return names
 }
