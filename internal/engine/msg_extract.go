@@ -16,7 +16,7 @@ const processedMSGDir = "_PROCESSED_MSG"
 
 // extractMSGAttachments unpacks a Reliability mail into targetDir and archives
 // the .msg itself, so well reports land in the folder instead of the mail.
-func (d *Dispatcher) extractMSGAttachments(src, targetDir string, res models.DispatchResult, dryRun bool) models.DispatchResult {
+func (d *Dispatcher) extractMSGAttachments(src, targetDir string, overwrite, dryRun bool, res models.DispatchResult) models.DispatchResult {
 	atts, err := parser.ExtractMSGAttachments(src)
 	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
@@ -31,7 +31,7 @@ func (d *Dispatcher) extractMSGAttachments(src, targetDir string, res models.Dis
 	}
 	if dryRun {
 		res.Status, res.TargetPath = statusDryRun, targetDir
-		res.Message = withNote(res.Message, fmt.Sprintf("[извлечь вложения (%d): %s -> %s]",
+		res.Message = withNote(res.Message, fmt.Sprintf("-> извлечь вложения (%d): %s -> %s",
 			len(atts), strings.Join(names, ", "), targetDir))
 		return res
 	}
@@ -40,7 +40,7 @@ func (d *Dispatcher) extractMSGAttachments(src, targetDir string, res models.Dis
 		return res
 	}
 	for _, att := range atts {
-		if err := writeAttachment(targetDir, att); err != nil {
+		if err := writeAttachment(targetDir, att, overwrite); err != nil {
 			res.Status, res.Message = statusError, err.Error()
 			return res
 		}
@@ -53,9 +53,9 @@ func (d *Dispatcher) extractMSGAttachments(src, targetDir string, res models.Dis
 
 // writeAttachment files one payload, skipping an identical copy and numbering
 // a differing one so a refreshed export never clobbers the old one silently.
-func writeAttachment(dir string, att parser.MSGAttachment) error {
+func writeAttachment(dir string, att parser.MSGAttachment, overwrite bool) error {
 	path := filepath.Join(dir, att.Name)
-	if data, err := os.ReadFile(path); err == nil {
+	if data, err := os.ReadFile(path); err == nil && !overwrite {
 		if bytes.Equal(data, att.Data) {
 			return nil
 		}

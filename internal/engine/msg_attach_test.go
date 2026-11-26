@@ -45,7 +45,7 @@ func TestReliabilityMsgExtractsAttachments(t *testing.T) {
 	targetDir := filepath.Join(wellsRoot, wellDir, filepath.FromSlash(reliabilitySub))
 
 	dry := d.ProcessFile(src, incoming, true)
-	if dry.TargetPath != targetDir || !strings.Contains(dry.Message, "[извлечь вложения (2)") {
+	if dry.TargetPath != targetDir || !strings.Contains(dry.Message, "-> извлечь вложения (2)") {
 		t.Fatalf("dry = %q / %q", dry.TargetPath, dry.Message)
 	}
 
@@ -66,6 +66,36 @@ func TestReliabilityMsgExtractsAttachments(t *testing.T) {
 	}
 	if base := filepath.Dir(live.TargetPath); base != filepath.Join(incoming, processedMSGDir) {
 		t.Errorf("archive dir = %q, want %s", base, processedMSGDir)
+	}
+}
+
+// TestReliabilityMsgAttachmentOverwrite verifies an overwrite rule replaces an
+// existing attachment instead of creating a numbered copy.
+func TestReliabilityMsgAttachmentOverwrite(t *testing.T) {
+	const wellDir = "7163000882-Russkoe-Pad 34-Well 34-02"
+	const name = "RE_ Reliability_Russkoe_Pad 34_Well 34-02 Run 400.msg"
+	d, wellsRoot, incoming := newWellSetup(t, wellDir)
+	for i := range d.Rules.CategoryRules {
+		if d.Rules.CategoryRules[i].Name == "Reliability Export & Sheet" {
+			d.Rules.CategoryRules[i].Overwrite = true
+		}
+	}
+	src := writeRawFileForTest(t, incoming, name,
+		buildMsgForTest(t, [][2]string{{"Reliability_Run400.xlsx", "new payload"}}))
+	targetDir := filepath.Join(wellsRoot, wellDir, filepath.FromSlash(reliabilitySub))
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(targetDir, "Reliability_Run400.xlsx")
+	if err := os.WriteFile(target, []byte("old payload"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if live := d.ProcessFile(src, incoming, false); live.Status != statusMoved {
+		t.Fatalf("live = %q / %q", live.Status, live.Message)
+	}
+	if got := readContent(t, target); got != "new payload" {
+		t.Errorf("attachment content = %q, want overwritten payload", got)
 	}
 }
 

@@ -112,7 +112,7 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well), Message: note}
 	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
 	if rule != nil && rule.ExtractMsgAttachments && strings.EqualFold(filepath.Ext(fileName), ".msg") {
-		return d.extractMSGAttachments(filePath, destDir, res, dryRun)
+		return d.extractMSGAttachments(filePath, destDir, overwrite, dryRun, res)
 	}
 
 	if !overwrite {
