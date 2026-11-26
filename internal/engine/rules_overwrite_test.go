@@ -82,6 +82,24 @@ func TestCLRusTFOAndSRNNBRouting(t *testing.T) {
 	}
 }
 
+// TestSRFCXlsmAndAdjacentPadRouting locks the 34_34-02 parsing fix together
+// with the _SRFC_ rule and the .xlsm extension of the DDR rule.
+func TestSRFCXlsmAndAdjacentPadRouting(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 34-02")
+	cases := map[string]string{
+		"Assets_34_34-02_26.Nov.26.xlsx":                              "400_Perform Services/01 DD/11 Assets",
+		"_SRFC_3_ТНГ_РУСС_34_34-02_25_11_2026.msg":                    "300_Mobilize Resourses/02 EMS/Delivery",
+		"2026.11.25_Русское_КП-34_скв.34-02_Суточный рапорт ННБ.xlsm": "400_Perform Services/01 DD/01 Morning reports DDR/DDR",
+	}
+	for name, sub := range cases {
+		res := d.ProcessFile(writeFileForTest(t, incoming, name, "payload"), incoming, true)
+		want := filepath.Join(wellsRoot, "Well 34-02", filepath.FromSlash(sub), name)
+		if res.TargetPath != want {
+			t.Errorf("%s: target = %q, want %q (%s)", name, res.TargetPath, want, res.Message)
+		}
+	}
+}
+
 func readContent(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(path)

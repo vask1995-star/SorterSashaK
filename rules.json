@@ -104,6 +104,12 @@
       "extensions": []
     },
     {
+      "name": "EMS Delivery SRFC",
+      "target_subfolder": "300_Mobilize Resourses/02 EMS/Delivery",
+      "keywords": ["_srfc_", "srfc_"],
+      "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "zip"]
+    },
+    {
       "name": "Реализация ПКМ ГУД",
       "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/MR",
       "keywords": ["реализация пкм гуд", "реализация пкм"],
@@ -126,7 +132,7 @@
       "name": "DDR",
       "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/DDR",
       "keywords": ["ddr", "daily drilling", "суточный рапорт", "утренний рапорт", "ср_ннб", "ср ннб"],
-      "extensions": ["xlsx", "xls", "doc", "docx", "msg"]
+      "extensions": ["xlsx", "xlsm", "xls", "doc", "docx", "msg"]
     },
     {
       "name": "Fishing",

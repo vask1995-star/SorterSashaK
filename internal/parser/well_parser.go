@@ -15,11 +15,12 @@ const (
 )
 
 var (
-	runPattern      = regexp.MustCompile(`(?i)` + leftBound + `(?:run|рейс|r)[._\s-]+(\d{2,4})` + rightBound)
-	bhaPattern      = regexp.MustCompile(`(?i)` + leftBound + `(?:кнбк|bha)[._\s№-]+(\d{1,2})` + rightBound)
-	extPattern      = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
-	datePattern     = regexp.MustCompile(`[._-]\d{6,8}$`)
-	dottedPattern   = regexp.MustCompile(`[._-]\d{2}[._-]\d{2}[._-]\d{2,4}$`)
+	runPattern  = regexp.MustCompile(`(?i)` + leftBound + `(?:run|рейс|r)[._\s-]+(\d{2,4})` + rightBound)
+	bhaPattern  = regexp.MustCompile(`(?i)` + leftBound + `(?:кнбк|bha)[._\s№-]+(\d{1,2})` + rightBound)
+	extPattern  = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
+	datePattern = regexp.MustCompile(`[._-]\d{6,8}$`)
+	// day/month are range-checked so "34_34-02" is not mistaken for 25.11.26.
+	dottedPattern   = regexp.MustCompile(`[._-](0[1-9]|[12]\d|3[01])[._-](0[1-9]|1[0-2])[._-]\d{2,4}$`)
 	textDatePattern = regexp.MustCompile(`(?i)[._\-\s]+\d{1,2}[._\-\s]+` +
 		`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec` +
 		`|янв|фев|мар|апр|май|мая|июн|июл|авг|сен|окт|ноя|дек)[a-zа-я]*[._\-\s]+\d{2,4}$`)

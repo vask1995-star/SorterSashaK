@@ -142,6 +142,23 @@ func TestExtractPadAndWellRejectsRepeatedPadAsWell(t *testing.T) {
 	}
 }
 
+func TestExtractPadAndWellAdjacentPadAndWell(t *testing.T) {
+	tests := []struct{ filename, wantPad, wantWell string }{
+		{"Assets_34_34-02_26.Nov.26.xlsx", "34", "34-02"},
+		{"_SRFC_3_ТНГ_РУСС_34_34-02_25_11_2026.msg", "34", "34-02"},
+		{"2026.11.25_Русское_КП-34_скв.34-02_Суточный рапорт ННБ.xlsm", "34", "34-02"},
+		{"Русское_34_34-02_25.11.2026.xlsx", "34", "34-02"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.filename, func(t *testing.T) {
+			pad, well := ExtractPadAndWell(tt.filename, testPads)
+			if pad != tt.wantPad || well != tt.wantWell {
+				t.Fatalf("got (%q, %q), want (%q, %q)", pad, well, tt.wantPad, tt.wantWell)
+			}
+		})
+	}
+}
+
 func TestExtractRun(t *testing.T) {
 	tests := []struct {
 		filename string
