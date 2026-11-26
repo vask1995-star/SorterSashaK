@@ -180,6 +180,22 @@ func utf16LE(text string) []byte {
 	return buf
 }
 
+// TestParamReportVibrationRoutesToInsite keeps ParamReport mail out of E-mails.
+func TestParamReportVibrationRoutesToInsite(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 154-05")
+	const wantSub = "400_Perform Services/02 MWD/06 Insite Read_Parametr report"
+	for _, name := range []string{
+		"1 Русское154_154-05_ParamReport&Vibration_Run500.msg",
+		"2 RE_ Русское154_154-05_ParamReport&Vibration_Run500.msg",
+	} {
+		res := d.ProcessFile(writeFileForTest(t, incoming, name, "payload"), incoming, true)
+		want := filepath.Join(wellsRoot, "Well 154-05", filepath.FromSlash(wantSub), name)
+		if res.TargetPath != want {
+			t.Errorf("%s: target = %q, want %q (%s)", name, res.TargetPath, want, res.Message)
+		}
+	}
+}
+
 func readContent(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(path)

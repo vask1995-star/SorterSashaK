@@ -20,6 +20,13 @@
       "extensions": []
     },
     {
+      "name": "Insite Read Parametr Report",
+      "target_subfolder": "400_Perform Services/02 MWD/06 Insite Read_Parametr report",
+      "auto_number": true,
+      "keywords": ["paramreport", "param report", "parametr report", "parameter report", "vibration", "insite read"],
+      "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "csv"]
+    },
+    {
       "name": "СИБИНТЕК",
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/СИБИНТЕК",
       "auto_number": true,
