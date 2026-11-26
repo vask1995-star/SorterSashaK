@@ -76,14 +76,30 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 
 // ProcessFile classifies, resolves and (unless dryRun) moves a single file.
 func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) models.DispatchResult {
+	return d.processFile(filePath, incomingDir, dryRun, "")
+}
+
+// processFile routes one file; inheritName carries pad/well/run context from an
+// archive filename when the extracted entry itself has no identifiers.
+func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inheritName string) models.DispatchResult {
 	fileName := filepath.Base(filePath)
 	pad, well := parser.ExtractPadAndWell(fileName, d.Rules.ActivePads)
-	sub, _, autoNumber, deleteFile := ClassifyFileRule(fileName, d.Rules.CategoryRules)
+	runHint := ""
+	if inheritName != "" {
+		if pad == "" && well == "" {
+			pad, well = parser.ExtractPadAndWell(inheritName, d.Rules.ActivePads)
+		}
+		runHint = parser.ExtractRun(inheritName)
+	}
+	sub, _, autoNumber, deleteFile := ClassifyFileRuleWithRun(fileName, d.Rules.CategoryRules, runHint)
 	rule := findRule(fileName, d.Rules.CategoryRules)
 	overwrite := rule != nil && rule.Overwrite
 
 	if deleteFile {
 		return deleteByRule(filePath, fileName, dryRun)
+	}
+	if parser.IsArchive(fileName) && inheritName == "" && !isDedicatedArchiveRule(rule) {
+		return d.processArchiveFile(filePath, incomingDir, dryRun)
 	}
 	if pad == "" && well == "" {
 		pad, well = entityFromContent(filePath, d.Rules.ActivePads)

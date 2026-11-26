@@ -40,6 +40,7 @@ var canonicalWellTree = []string{
 	ddRoot400 + "01 DD/04 Actual BHA",
 	ddRoot400 + "01 DD/05 BHA reports",
 	ddRoot400 + "01 DD/06 Acts NPT",
+	ddRoot400 + "01 DD/06 Survey",
 	ddRoot400 + "01 DD/07 Spread Sheet",
 	ddRoot400 + "01 DD/08 Bit records",
 	ddRoot400 + "01 DD/08 Mob Letters",
@@ -147,6 +148,20 @@ func TestEMSRouting(t *testing.T) {
 			t.Errorf("%s: subfolder = %q, want %q", name, sub, want)
 		}
 	}
+}
+
+func TestAuditChecklistTargetsInCanonicalTree(t *testing.T) {
+	allowed := canonicalSet()
+	check := func(kind string, specs []auditItemSpec) {
+		for _, spec := range specs {
+			if _, ok := allowed[spec.Subfolder]; !ok {
+				t.Errorf("%s %q: subfolder %q is outside the canonical well tree",
+					kind, spec.Label, spec.Subfolder)
+			}
+		}
+	}
+	check("run item", auditChecklistItems)
+	check("well item", auditWellItems)
 }
 
 // TestWinPulDuplicateDetection ensures a file already present in the run

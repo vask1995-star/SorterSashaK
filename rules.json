@@ -8,6 +8,12 @@
       "extensions": []
     },
     {
+      "name": "Deviation",
+      "target_subfolder": "400_Perform Services/01 DD/06 Survey",
+      "keywords": ["deviation", "интерполяц"],
+      "extensions": ["xlsx", "xls", "pdf"]
+    },
+    {
       "name": "Survey",
       "target_subfolder": "400_Perform Services/01 DD/03 Survey",
       "keywords": ["survey", "инклинометр", "сюрвей", "incl", "inc_", "azm"],
@@ -42,13 +48,14 @@
     {
       "name": "Drilling Parameters",
       "target_subfolder": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
-      "keywords": ["drilling parameters", "drilling_parameters", "drillingparameters", "_dsr", "dsr", "разница углов", "срезки с клина", "параметры бурения", "performance report", "perfomance report"],
+      "keywords": ["drilling parameters", "drilling_parameters", "drillingparameters", "_dsr", "dsr", "разница углов", "срезки с клина", "параметры бурения", "performance report", "perfomance report", "sliderotor", "slide rotor"],
       "extensions": ["xlsx", "xls", "csv", "pdf", "rtf"]
     },
     {
       "name": "Cheklist & HMS",
       "target_subfolder": "400_Perform Services/01 DD/16 Cheklist & HMS",
-      "keywords": ["check list", "checklist", "cheklist", "hms"],
+      "run_subfolder": true,
+      "keywords": ["check list", "checklist", "cheklist", "hms", "cl-rus-bur", "jsa-rus-bur", "jsa-", "dd401", "mwd402", "001a", "001b", "003"],
       "extensions": ["zip", "pdf", "xlsx", "xlsm", "xls", "doc", "docx"]
     },
     {
@@ -60,8 +67,9 @@
     {
       "name": "Bit records",
       "target_subfolder": "400_Perform Services/01 DD/08 Bit records",
-      "keywords": ["bit_records", "bit records", "bit record", "долот"],
-      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx", "csv"]
+      "keywords": ["bit_records", "bit records", "bit record", "долот", "fo-rus-bur-sd-401", "разбуриван"],
+      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx", "csv"],
+      "overwrite": true
     },
     {
       "name": "Fishing",

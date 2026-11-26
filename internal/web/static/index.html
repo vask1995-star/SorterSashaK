@@ -1193,6 +1193,125 @@
   .toast.error { box-shadow: var(--shadow-lg), inset 3px 0 0 var(--err); }
   .toast.info { box-shadow: var(--shadow-lg), inset 3px 0 0 var(--accent); }
 
+  /* ------------------------------------------------------------------- audit */
+
+  .audit-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .audit-select select {
+    height: 32px;
+    max-width: 190px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+
+  .audit-select select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .audit-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .audit-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 24px 24px;
+  }
+
+  .audit-well { display: flex; flex-direction: column; gap: 12px; }
+
+  .audit-well-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .audit-well-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  .audit-well-meta { color: var(--muted); font-size: 11.5px; }
+
+  .audit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 14px;
+  }
+
+  .audit-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+
+  .audit-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 15px 11px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .audit-run { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .audit-run small { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 400; }
+  .audit-score { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .audit-score b { color: var(--text); font-size: 12.5px; }
+
+  .audit-progress { height: 4px; background: var(--surface-3); }
+  .audit-progress span { display: block; height: 100%; background: var(--ok); transition: width 0.3s ease; }
+  .audit-progress span.warn { background: var(--warn); }
+  .audit-progress span.err { background: var(--err); }
+
+  .audit-items { padding: 5px 10px 9px; }
+
+  .audit-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 2px 10px;
+    padding: 7px 5px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .audit-item:last-child { border-bottom: 0; }
+  .audit-item-label { font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+  .audit-item-sub { grid-column: 1 / 2; color: var(--muted); font-size: 10.5px; overflow-wrap: anywhere; }
+  .audit-item-file { grid-column: 1 / 3; color: var(--muted); font-size: 10.5px; overflow-wrap: anywhere; }
+  .audit-item.missing .audit-item-label { color: var(--err); }
+  .audit-item.missing .audit-item-sub { color: color-mix(in srgb, var(--err) 70%, var(--muted)); }
+  .audit-item.optional .audit-item-label { color: var(--muted); }
+
+  .audit-well-items { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+  .audit-well-items .audit-items { padding: 2px 10px 6px; }
+
+  .audit-group-title {
+    padding: 10px 15px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
   /* ---------------------------------------------------------------- footer */
 
   .app-footer {
@@ -1362,6 +1481,16 @@
           </svg>
         </span>
         <span class="nav-label">Настройки</span>
+      </button>
+
+      <button class="nav-item" type="button" data-view="audit" title="Аудит рейсов" aria-label="Аудит рейсов" aria-pressed="false">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 4h6l1 2h3v14H5V6h3l1-2Z"></path>
+            <path d="m8.5 13 2.5 2.5L16 10.5"></path>
+          </svg>
+        </span>
+        <span class="nav-label">Аудит рейсов</span>
       </button>
 
       <div class="sidebar-spacer"></div>
@@ -1627,6 +1756,54 @@
           </div>
         </div>
       </section>
+
+      <section class="panel" id="panel-audit" aria-labelledby="auditTitle">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title-row">
+                <h1 id="auditTitle">Аудит рейсов</h1>
+                <button class="help-dot" type="button" data-help="help-audit" title="Как читать аудит" aria-label="Справка по аудиту">?</button>
+              </div>
+              <p class="panel-sub">Комплектность документов по рейсам: что уже в Nextcloud, что в очереди и чего не хватает.</p>
+            </div>
+            <div class="panel-actions">
+              <span class="freshness" id="auditFreshness">Нет данных</span>
+              <label class="audit-select">Куст
+                <select id="auditPad" aria-label="Фильтр по кусту"></select>
+              </label>
+              <label class="audit-select">Скважина
+                <select id="auditWell" aria-label="Фильтр по скважине"></select>
+              </label>
+              <button class="btn" id="auditRefreshBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 11a8 8 0 1 0-2.3 6.3"></path>
+                  <path d="M20 4v7h-7"></path>
+                </svg>
+                Обновить
+              </button>
+              <button class="btn btn-primary" id="auditCopyBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="12" rx="2"></rect>
+                  <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"></path>
+                </svg>
+                <span id="auditCopyLabel">Скопировать замечания для поля</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="audit-summary" id="auditSummary">
+            <span class="badge neutral">Аудит ещё не запускался</span>
+          </div>
+
+          <div class="audit-body" id="auditBody"></div>
+
+          <div class="panel-foot">
+            <span class="meta" id="auditFootMeta">17 пунктов чек-листа · 01 DD</span>
+            <span class="meta">Nextcloud + SorterFolder · правила rules.json</span>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -1669,6 +1846,12 @@
           <li>При необходимости отредактируйте <strong>активные кусты</strong> через запятую и нажмите «Сохранить».</li>
           <li>После правок <span class="chip mono">rules.json</span> нажмите «Перечитать rules.json» — правила применятся без перезапуска.</li>
         </ol>
+      </section>
+
+      <section class="help-section" id="help-audit">
+        <h3>Аудит рейсов</h3>
+        <p>Вкладка сверяет 17 пунктов чек-листа по каждому рейсу. <span class="badge ok">В папке</span> — файл найден в Nextcloud, <span class="badge warn">В очереди</span> — лежит в SorterFolder, <span class="badge err">Отсутствует</span> — обязательный документ не найден, <span class="badge neutral">Условно</span> — необязательный пункт. SlideRotor обязателен только для секций 220.7 и 155.6.</p>
+        <div class="help-item"><b>Скопировать замечания для поля.</b> Кнопка формирует готовое сообщение со списком отсутствующих обязательных файлов по выбранной скважине и рейсу.</div>
       </section>
 
       <section class="help-section" id="help-outlook">
@@ -1744,6 +1927,7 @@
     info: { wells: 0, pads: 0, rules: 0 },
     detailPath: '',
     seq: 0,
+    audit: { wells: [], pad: '', well: '', at: null, loaded: false },
   };
 
   const STATUS_META = {
@@ -1756,6 +1940,13 @@
     'OK': { label: 'Готово', tone: 'ok' },
     'INFO': { label: 'Инфо', tone: 'info' },
     'WARN': { label: 'Внимание', tone: 'warn' },
+  };
+
+  const AUDIT_META = {
+    'OK': { label: 'В папке', tone: 'ok', cls: '' },
+    'IN_QUEUE': { label: 'В очереди', tone: 'warn', cls: '' },
+    'MISSING': { label: 'Отсутствует', tone: 'err', cls: 'missing' },
+    'OPTIONAL': { label: 'Условно', tone: 'neutral', cls: 'optional' },
   };
 
   const EXT_CLASS = {
@@ -2381,6 +2572,7 @@
     };
     updateInfo();
     setFreshness('settingsFreshness', new Date());
+    syncAuditSelectors();
   }
 
   function resultNote(result) {
@@ -2591,10 +2783,229 @@
     }
   }
 
+  /* ---------------------------------------------------------------- audit */
+
+  function auditMeta(status) {
+    return AUDIT_META[String(status || '').toUpperCase()] || AUDIT_META.OPTIONAL;
+  }
+
+  function auditItemRow(item) {
+    const meta = auditMeta(item.status);
+    const ext = item.ext ? ' <span class="muted">· ' + escapeHtml(String(item.ext).toUpperCase()) + '</span>' : '';
+    const conditional = item.required ? '' : ' · условно';
+    const file = item.fileName
+      ? '<div class="audit-item-file" title="' + escapeHtml(item.fileName) + '">' + escapeHtml(item.fileName) + '</div>'
+      : '';
+    return '<div class="audit-item ' + meta.cls + '">' +
+      '<div class="audit-item-label">' + escapeHtml(item.label) + ext + '</div>' +
+      '<span class="badge ' + meta.tone + '">' + escapeHtml(meta.label) + '</span>' +
+      '<div class="audit-item-sub">' + escapeHtml(item.subfolder || '') + conditional + '</div>' +
+      file +
+    '</div>';
+  }
+
+  function auditCardHtml(card) {
+    const items = Array.isArray(card.items) ? card.items : [];
+    const missing = items.filter((item) => item.required && String(item.status) === 'MISSING').length;
+    const queued = items.filter((item) => String(item.status) === 'IN_QUEUE').length;
+    const required = Number(card.required) || 0;
+    const found = Number(card.found) || 0;
+    const percent = required ? Math.round(found / required * 100) : 100;
+    const tone = missing ? 'err' : (queued ? 'warn' : '');
+    const section = card.section ? 'секция ' + escapeHtml(card.section) + ' мм' : 'секция не определена';
+    return '<article class="audit-card">' +
+      '<div class="audit-card-head">' +
+        '<div class="audit-run">Рейс ' + escapeHtml(card.run) + '<small>' + section + '</small></div>' +
+        '<span class="audit-score"><b>' + found + ' / ' + required + '</b> обязательных</span>' +
+      '</div>' +
+      '<div class="audit-progress"><span class="' + tone + '" style="width:' + percent + '%"></span></div>' +
+      '<div class="audit-items">' + items.map(auditItemRow).join('') + '</div>' +
+    '</article>';
+  }
+
+  function auditWellHtml(well) {
+    const cards = Array.isArray(well.cards) ? well.cards : [];
+    const wellItems = Array.isArray(well.well_items) ? well.well_items : [];
+    let missing = 0;
+    cards.forEach((card) => {
+      missing += (card.items || []).filter((item) => item.required && String(item.status) === 'MISSING').length;
+    });
+    wellItems.forEach((item) => {
+      if (item.required && String(item.status) === 'MISSING') missing += 1;
+    });
+    const runs = (well.runs || []).join(', ');
+    const section = well.section ? 'Секция ' + escapeHtml(well.section) + ' мм' : 'Секция не определена';
+    let body = cards.map(auditCardHtml).join('');
+    if (!cards.length) {
+      body = '<div class="empty"><div class="empty-title">Рейсы не найдены</div><div class="empty-sub">В папке скважины нет номеров рейсов или папок вида 400.</div></div>';
+    }
+    const wellBlock = wellItems.length
+      ? '<div class="audit-well-items"><div class="audit-group-title">Проверка скважины</div>' +
+        '<div class="audit-items">' + wellItems.map(auditItemRow).join('') + '</div></div>'
+      : '';
+    return '<section class="audit-well">' +
+      '<div class="audit-well-head">' +
+        '<div class="audit-well-title">Скв. ' + escapeHtml(well.well) + '</div>' +
+        '<span class="audit-well-meta">Куст ' + escapeHtml(well.pad || '—') + '</span>' +
+        '<span class="badge info">' + section + '</span>' +
+        '<span class="badge neutral">Рейсы: ' + escapeHtml(runs || 'не найдены') + '</span>' +
+        (missing ? '<span class="badge err">Не хватает ' + missing + '</span>' : '<span class="badge ok">Комплект</span>') +
+      '</div>' +
+      '<div class="audit-grid">' + body + '</div>' +
+      wellBlock +
+    '</section>';
+  }
+
+  function renderAudit() {
+    const body = el('auditBody');
+    const summary = el('auditSummary');
+    const wells = STATE.audit.wells || [];
+    if (!STATE.audit.loaded) {
+      summary.innerHTML = '<span class="badge neutral">Аудит ещё не запускался</span>';
+      body.innerHTML = '<div class="empty"><div class="empty-title">Откройте аудит рейсов</div>' +
+        '<div class="empty-sub">Нажмите «Обновить», чтобы сверить документы с Nextcloud и SorterFolder.</div></div>';
+      return;
+    }
+    if (!wells.length) {
+      summary.innerHTML = '<span class="badge warn">Скважины не найдены</span>';
+      body.innerHTML = '<div class="empty"><div class="empty-title">Нет скважин для аудита</div>' +
+        '<div class="empty-sub">Проверьте базовый каталог Nextcloud и активные кусты в настройках.</div></div>';
+      return;
+    }
+
+    let runs = 0;
+    let missing = 0;
+    let queued = 0;
+    wells.forEach((well) => {
+      const cards = well.cards || [];
+      runs += cards.length;
+      cards.forEach((card) => {
+        (card.items || []).forEach((item) => {
+          if (item.required && String(item.status) === 'MISSING') missing += 1;
+          if (String(item.status) === 'IN_QUEUE') queued += 1;
+        });
+      });
+      (well.well_items || []).forEach((item) => {
+        if (item.required && String(item.status) === 'MISSING') missing += 1;
+        if (String(item.status) === 'IN_QUEUE') queued += 1;
+      });
+    });
+
+    summary.innerHTML =
+      '<span class="badge info">Скважин: ' + wells.length + '</span>' +
+      '<span class="badge neutral">Рейсов: ' + runs + '</span>' +
+      '<span class="badge ' + (missing ? 'err' : 'ok') + '">Не хватает: ' + missing + '</span>' +
+      '<span class="badge ' + (queued ? 'warn' : 'neutral') + '">В очереди: ' + queued + '</span>';
+    body.innerHTML = wells.map(auditWellHtml).join('');
+    el('auditFootMeta').textContent = 'Скважин: ' + wells.length + ' · рейсов: ' + runs + ' · 17 пунктов чек-листа';
+  }
+
+  function uniqueValues(values) {
+    return Array.from(new Set(values.filter(Boolean))).sort();
+  }
+
+  function syncAuditSelectors() {
+    const padSelect = el('auditPad');
+    const wellSelect = el('auditWell');
+    const wells = STATE.audit.wells || [];
+    const pads = uniqueValues((STATE.pads || []).concat(wells.map((well) => well.pad)));
+    if (STATE.audit.pad && pads.indexOf(STATE.audit.pad) === -1) pads.push(STATE.audit.pad);
+    padSelect.innerHTML = '<option value="">Все активные кусты</option>' +
+      pads.map((pad) => '<option value="' + escapeHtml(pad) + '">Куст ' + escapeHtml(pad) + '</option>').join('');
+    padSelect.value = STATE.audit.pad || '';
+
+    const filtered = wells.filter((well) => !STATE.audit.pad || well.pad === STATE.audit.pad);
+    wellSelect.innerHTML = '<option value="">Все скважины</option>' +
+      filtered.map((well) => '<option value="' + escapeHtml(well.well) + '">' + escapeHtml(well.well) + '</option>').join('');
+    if (STATE.audit.well && filtered.some((well) => well.well === STATE.audit.well)) {
+      wellSelect.value = STATE.audit.well;
+    } else {
+      STATE.audit.well = '';
+      wellSelect.value = '';
+    }
+  }
+
+  async function loadAudit(quiet) {
+    const params = new URLSearchParams();
+    if (STATE.audit.pad) params.set('pad', STATE.audit.pad);
+    if (STATE.audit.well) params.set('well', STATE.audit.well);
+    const query = params.toString();
+    try {
+      const data = await api('/api/audit' + (query ? '?' + query : ''));
+      STATE.audit.wells = data && Array.isArray(data.wells) ? data.wells : [];
+      STATE.audit.at = new Date();
+      STATE.audit.loaded = true;
+      syncAuditSelectors();
+      renderAudit();
+      setFreshness('auditFreshness', STATE.audit.at);
+      if (!quiet) {
+        logLine('OK', 'Аудит рейсов обновлён', 'скважин: ' + STATE.audit.wells.length);
+        if (!STATE.audit.wells.length) showToast('Скважины для аудита не найдены', 'warn');
+      }
+    } catch (err) {
+      logLine('ERROR', 'Ошибка аудита рейсов', err.message);
+      showToast('Ошибка аудита рейсов: ' + err.message, 'error', 5200);
+    }
+  }
+
+  function buildAuditMessage() {
+    const wells = STATE.audit.wells || [];
+    if (!wells.length) return '';
+    const lines = ['Аудит рейсов: замечания по комплектности', ''];
+    let issues = 0;
+    wells.forEach((well) => {
+      const wellLines = [];
+      (well.cards || []).forEach((card) => {
+        const missing = (card.items || []).filter((item) => item.required && String(item.status) === 'MISSING');
+        if (!missing.length) return;
+        wellLines.push('  Рейс ' + card.run + ': отсутствует ' + missing.length + ' из ' + card.required + ' обязательных:');
+        missing.forEach((item) => wellLines.push('    • ' + item.label + ' — ' + item.subfolder));
+      });
+      (well.well_items || []).forEach((item) => {
+        if (!item.required || String(item.status) !== 'MISSING') return;
+        wellLines.push('  • ' + item.label + ' — ' + item.subfolder);
+      });
+      if (!wellLines.length) return;
+      issues += wellLines.filter((line) => line.trim().startsWith('•') || line.trim().startsWith('Рейс')).length;
+      lines.push('Скважина ' + well.well + (well.pad ? ' (куст ' + well.pad + ')' : '') +
+        (well.section ? ', секция ' + well.section + ' мм' : ''));
+      lines.push.apply(lines, wellLines);
+      lines.push('');
+    });
+    if (!issues) return 'Все обязательные документы по выбранным скважинам и рейсам на месте.';
+    lines.push('Прошу направить отсутствующие документы в Nextcloud.');
+    return lines.join('\n');
+  }
+
+  let auditCopyTimer = null;
+
+  async function copyAuditNotes() {
+    if (!STATE.audit.loaded) await loadAudit(true);
+    const text = buildAuditMessage();
+    if (!text) {
+      showToast('Нет данных аудита — нажмите «Обновить»', 'warn');
+      return;
+    }
+    const copied = await copyToClipboard(text);
+    const label = el('auditCopyLabel');
+    if (copied) {
+      label.textContent = 'Скопировано ✓';
+      if (auditCopyTimer) clearTimeout(auditCopyTimer);
+      auditCopyTimer = setTimeout(() => {
+        label.textContent = 'Скопировать замечания для поля';
+        auditCopyTimer = null;
+      }, 1800);
+    }
+    showToast(copied ? 'Замечания скопированы в буфер обмена' : 'Не удалось скопировать замечания', copied ? 'ok' : 'error');
+  }
+
   /* ---------------------------------------------------------------- events */
 
   document.querySelectorAll('.nav-item[data-view]').forEach((button) => {
-    button.addEventListener('click', () => setActiveView(button.dataset.view));
+    button.addEventListener('click', () => {
+      setActiveView(button.dataset.view);
+      if (button.dataset.view === 'audit') loadAudit(false);
+    });
   });
 
   el('themeLight').addEventListener('click', () => setTheme('light'));
@@ -2657,6 +3068,18 @@
   el('padsBtn').addEventListener('click', savePads);
   el('reloadBtn').addEventListener('click', reloadRules);
   el('outlookBtn').addEventListener('click', fetchOutlook);
+
+  el('auditRefreshBtn').addEventListener('click', () => loadAudit(false));
+  el('auditCopyBtn').addEventListener('click', copyAuditNotes);
+  el('auditPad').addEventListener('change', (event) => {
+    STATE.audit.pad = event.target.value;
+    STATE.audit.well = '';
+    loadAudit(false);
+  });
+  el('auditWell').addEventListener('change', (event) => {
+    STATE.audit.well = event.target.value;
+    loadAudit(false);
+  });
 
   el('exportQueueBtn').addEventListener('click', () => exportCsv('queue'));
   el('exportJournalBtn').addEventListener('click', () => exportCsv('journal'));
@@ -2721,6 +3144,7 @@
   updateKpiActive();
   renderQueue();
   renderJournal();
+  renderAudit();
   updateTopbar();
 
   window.addEventListener('DOMContentLoaded', () => {

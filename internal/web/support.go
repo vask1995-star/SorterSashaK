@@ -14,6 +14,11 @@ const maxBodyBytes = 1 << 20
 
 var errIncomingDir = errors.New("укажите существующую входящую папку")
 
+var (
+	errAuditMethod = errors.New("требуется GET")
+	errAuditRoot   = errors.New("укажите базовый каталог скважин")
+)
+
 // resolveDataDir prefers the executable folder, but falls back to the working
 // directory while running from `go run` (binary lives in a temporary go-build dir).
 func resolveDataDir() string {

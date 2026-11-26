@@ -26,11 +26,20 @@ func ClassifyFile(filename string, rules []models.CategoryRule) (targetSubfolder
 
 // ClassifyFileRule also reports whether the matched rule deletes the file.
 func ClassifyFileRule(filename string, rules []models.CategoryRule) (targetSubfolder, run string, autoNumber, deleteFile bool) {
+	return ClassifyFileRuleWithRun(filename, rules, "")
+}
+
+// ClassifyFileRuleWithRun lets archive extraction inherit a run number when the
+// extracted entry name carries none.
+func ClassifyFileRuleWithRun(filename string, rules []models.CategoryRule, runHint string) (targetSubfolder, run string, autoNumber, deleteFile bool) {
 	run = parser.ExtractRun(filename)
 	if run == "" {
 		if match := gluedRunPattern.FindStringSubmatch(filename); match != nil {
 			run = match[1]
 		}
+	}
+	if run == "" {
+		run = runHint
 	}
 	for _, rule := range rules {
 		if !ruleMatchesFile(rule, filename) {
@@ -40,7 +49,14 @@ func ClassifyFileRule(filename string, rules []models.CategoryRule) (targetSubfo
 			return "", run, false, true
 		}
 
-		sub := expandRunFolder(rule.TargetSubfolder, runForFolder(rule, run))
+		folderRun := runForFolder(rule, run)
+		if rule.RunSubfolder && folderRun == "" {
+			folderRun = impliedChecklistRun(filename)
+		}
+		sub := expandRunFolder(rule.TargetSubfolder, folderRun)
+		if rule.RunSubfolder && folderRun != "" && !strings.Contains(rule.TargetSubfolder, "{run}") {
+			sub += "/" + folderRun
+		}
 		if rule.AppendRunSubfolder != "" && run != "" {
 			sub += "/" + strings.ReplaceAll(rule.AppendRunSubfolder, "{run}", run)
 		}
@@ -88,6 +104,16 @@ func runForFolder(rule models.CategoryRule, run string) string {
 		return run
 	}
 	return hundredsBucket(run)
+}
+
+// impliedChecklistRun maps 400-run checklist form codes onto their run folder
+// when the filename carries no explicit "Run 400" / "Рейс 400" token.
+func impliedChecklistRun(filename string) string {
+	lower := strings.ToLower(filename)
+	if strings.Contains(lower, "dd401") || strings.Contains(lower, "mwd402") {
+		return "400"
+	}
+	return ""
 }
 
 func hundredsBucket(run string) string {

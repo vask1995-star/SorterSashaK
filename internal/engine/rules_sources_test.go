@@ -30,7 +30,7 @@ func TestZipEntryWellFallbackRoutesChecklist(t *testing.T) {
 	src := writeZipForTest(t, incoming, name, map[string]string{"154-05_Checklist.pdf": "pdf"})
 	res := d.ProcessFile(src, incoming, true)
 	want := filepath.Join(wellsRoot, wellDir,
-		filepath.FromSlash("400_Perform Services/01 DD/16 Cheklist & HMS"), name)
+		filepath.FromSlash("400_Perform Services/01 DD/16 Cheklist & HMS/400"), name)
 	if res.TargetPath != want {
 		t.Fatalf("target = %q, want %q (%s)", res.TargetPath, want, res.Message)
 	}
