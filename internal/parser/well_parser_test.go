@@ -159,6 +159,23 @@ func TestExtractPadAndWellAdjacentPadAndWell(t *testing.T) {
 	}
 }
 
+func TestExtractPadAndWellLeadingDateIsNotAPad(t *testing.T) {
+	const name = "2026.11.25_Русское_КП-131_Скв.131-02 Акт АВР по ННБ.xlsx"
+	if pad, well := ExtractPadAndWell(name, []string{"25"}); pad != "" || well != "" {
+		t.Fatalf("25 only: got (%q, %q), want empty (date 25 must not be a pad)", pad, well)
+	}
+	if pad, well := ExtractPadAndWell(name, []string{"25", "131"}); pad != "131" || well != "131-02" {
+		t.Fatalf("131 enabled: got (%q, %q), want (\"131\", \"131-02\")", pad, well)
+	}
+}
+
+func TestExtractPadAndWellTrailingYearDateIsNotAPad(t *testing.T) {
+	const name = "Русское_КП-131_Скв.131-02_Акт АВР_2026.11.25.xlsx"
+	if pad, well := ExtractPadAndWell(name, []string{"25"}); pad != "" || well != "" {
+		t.Fatalf("got (%q, %q), want empty", pad, well)
+	}
+}
+
 func TestExtractRun(t *testing.T) {
 	tests := []struct {
 		filename string

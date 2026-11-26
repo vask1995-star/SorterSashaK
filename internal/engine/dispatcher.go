@@ -86,7 +86,7 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 		return deleteByRule(filePath, fileName, dryRun)
 	}
 	if pad == "" && well == "" {
-		pad, well = entityFromPDF(filePath, d.Rules.ActivePads)
+		pad, well = entityFromContent(filePath, d.Rules.ActivePads)
 	}
 	note := ""
 	if pad == "" && well == "" {

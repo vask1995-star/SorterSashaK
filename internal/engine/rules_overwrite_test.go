@@ -1,10 +1,12 @@
 package engine
 
 import (
+	"archive/zip"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 const mrBase = "400_Perform Services/01 DD/01 Morning reports DDR/MR"
@@ -98,6 +100,84 @@ func TestSRFCXlsmAndAdjacentPadRouting(t *testing.T) {
 			t.Errorf("%s: target = %q, want %q (%s)", name, res.TargetPath, want, res.Message)
 		}
 	}
+}
+
+// TestXLSXContentFallbackRoutesPKM recovers the well from workbook text when
+// the name carries none.
+func TestXLSXContentFallbackRoutesPKM(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 131-02")
+	d.Rules.ActivePads = append(d.Rules.ActivePads, "131")
+	const name = "Реализация ПКМ ГУД_БурСервис.xlsx"
+	src := writeZipForTest(t, incoming, name, map[string]string{
+		"xl/sharedStrings.xml": `<sst><si><t>Скв. 131-02</t></si></sst>`,
+	})
+	res := d.ProcessFile(src, incoming, true)
+	want := filepath.Join(wellsRoot, "Well 131-02", filepath.FromSlash(mrBase))
+	if got := filepath.Dir(res.TargetPath); got != want {
+		t.Fatalf("dir = %q, want %q (%s)", got, want, res.Message)
+	}
+}
+
+// TestMSGContentFallbackRoutesDeckTest recovers the well from UTF-16LE text.
+func TestMSGContentFallbackRoutesDeckTest(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 131-02")
+	d.Rules.ActivePads = append(d.Rules.ActivePads, "131")
+	const name = "1 DeckTest DGWD Run 600.msg"
+	src := writeRawFileForTest(t, incoming, name, append([]byte("header "), utf16LE("Well 131-02")...))
+	res := d.ProcessFile(src, incoming, true)
+	want := filepath.Join(wellsRoot, "Well 131-02",
+		filepath.FromSlash("400_Perform Services/02 MWD/04 Tool Test/600"))
+	if got := filepath.Dir(res.TargetPath); got != want {
+		t.Fatalf("dir = %q, want %q (%s)", got, want, res.Message)
+	}
+}
+
+func writeZipForTest(t *testing.T, dir, name string, entries map[string]string) string {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, name)
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	zw := zip.NewWriter(file)
+	for entry, content := range entries {
+		w, err := zw.Create(entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func writeRawFileForTest(t *testing.T, dir, name string, content []byte) string {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, content, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func utf16LE(text string) []byte {
+	units := utf16.Encode([]rune(text))
+	buf := make([]byte, 0, len(units)*2)
+	for _, unit := range units {
+		buf = append(buf, byte(unit), byte(unit>>8))
+	}
+	return buf
 }
 
 func readContent(t *testing.T, path string) string {

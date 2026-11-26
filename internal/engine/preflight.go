@@ -31,17 +31,14 @@ func deleteByRule(filePath, fileName string, dryRun bool) models.DispatchResult 
 	return res
 }
 
-// entityFromPDF recovers pad/well from PDF body text when the name carries
-// none. A well is always trusted; a bare pad only next to an explicit marker.
-func entityFromPDF(filePath string, activePads []string) (string, string) {
-	if !strings.EqualFold(filepath.Ext(filePath), ".pdf") {
-		return "", ""
-	}
-	text := parser.ExtractPDFText(filePath)
+// entityFromContent recovers pad/well from PDF, Excel or MSG body text when
+// the name carries none. A bare pad needs an explicit pad/well marker.
+func entityFromContent(filePath string, activePads []string) (string, string) {
+	text := documentText(filePath)
 	if text == "" {
 		return "", ""
 	}
-	pad, well := parser.ExtractPadAndWell(text, activePads)
+	pad, well := parser.ExtractPadAndWellFromText(text, activePads)
 	if well != "" {
 		return pad, well
 	}
@@ -49,4 +46,22 @@ func entityFromPDF(filePath string, activePads []string) (string, string) {
 		return pad, ""
 	}
 	return "", ""
+}
+
+func documentText(filePath string) string {
+	switch strings.ToLower(filepath.Ext(filePath)) {
+	case ".pdf":
+		return parser.ExtractPDFText(filePath)
+	case ".xlsx", ".xlsm":
+		text, err := parser.ExtractXLSXText(filePath)
+		if err == nil {
+			return text
+		}
+	case ".msg":
+		text, err := parser.ExtractMSGText(filePath)
+		if err == nil {
+			return text
+		}
+	}
+	return ""
 }

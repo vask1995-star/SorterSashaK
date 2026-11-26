@@ -20,7 +20,12 @@ var (
 	extPattern  = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
 	datePattern = regexp.MustCompile(`[._-]\d{6,8}$`)
 	// day/month are range-checked so "34_34-02" is not mistaken for 25.11.26.
-	dottedPattern   = regexp.MustCompile(`[._-](0[1-9]|[12]\d|3[01])[._-](0[1-9]|1[0-2])[._-]\d{2,4}$`)
+	dottedPattern    = regexp.MustCompile(`[._-](0[1-9]|[12]\d|3[01])[._-](0[1-9]|1[0-2])[._-]\d{2,4}$`)
+	dottedYearSuffix = regexp.MustCompile(`[._-]20\d{2}[._-](0[1-9]|1[0-2])[._-](0[1-9]|[12]\d|3[01])$`)
+	// Leading dates must go first: "2026.11.25_" would otherwise expose "25"
+	// as a bare pad when pad 25 is active.
+	leadingYearDate = regexp.MustCompile(`^20\d{2}[._-](0[1-9]|1[0-2])[._-](0[1-9]|[12]\d|3[01])[._-]+`)
+	leadingDayDate  = regexp.MustCompile(`^(0[1-9]|[12]\d|3[01])[._-](0[1-9]|1[0-2])[._-]\d{2,4}[._-]+`)
 	textDatePattern = regexp.MustCompile(`(?i)[._\-\s]+\d{1,2}[._\-\s]+` +
 		`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec` +
 		`|янв|фев|мар|апр|май|мая|июн|июл|авг|сен|окт|ноя|дек)[a-zа-я]*[._\-\s]+\d{2,4}$`)
@@ -88,12 +93,33 @@ func ExtractPadAndWell(filename string, activePads []string) (string, string) {
 	return "", ""
 }
 
+// ExtractPadAndWellFromText resolves pad/well from document body text. Wells
+// are trusted anywhere; the whole text wins over line-by-line fallbacks.
+func ExtractPadAndWellFromText(text string, activePads []string) (string, string) {
+	if strings.TrimSpace(text) == "" {
+		return "", ""
+	}
+	pad, well := ExtractPadAndWell(text, activePads)
+	if well != "" {
+		return pad, well
+	}
+	for _, line := range strings.Split(text, "\n") {
+		if linePad, lineWell := ExtractPadAndWell(line, activePads); lineWell != "" {
+			return linePad, lineWell
+		}
+	}
+	return pad, ""
+}
+
 // normalizeName strips extension and trailing dates, then upper-cases the
 // name so separators are uniform.
 func normalizeName(filename string) string {
 	name := extPattern.ReplaceAllString(filename, "")
 	for changed := true; changed; {
-		trimmed := dottedPattern.ReplaceAllString(name, "")
+		trimmed := leadingYearDate.ReplaceAllString(name, "")
+		trimmed = leadingDayDate.ReplaceAllString(trimmed, "")
+		trimmed = dottedPattern.ReplaceAllString(trimmed, "")
+		trimmed = dottedYearSuffix.ReplaceAllString(trimmed, "")
 		trimmed = textDatePattern.ReplaceAllString(trimmed, "")
 		trimmed = datePattern.ReplaceAllString(trimmed, "")
 		changed = trimmed != name

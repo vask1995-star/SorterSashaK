@@ -67,7 +67,7 @@
       "target_subfolder": "400_Perform Services/02 MWD/04 Tool Test/{run}",
       "run_subfolder": true,
       "auto_number": true,
-      "keywords": ["tool test", "tool_test", "tool-test", "deck", "deck_test", "dgwd"],
+      "keywords": ["tool test", "tool_test", "tool-test", "deck", "deck_test", "decktest", "deck test", "dgwd"],
       "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "zip"]
     },
     {
