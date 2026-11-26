@@ -62,6 +62,11 @@ func documentText(filePath string) string {
 		if err == nil {
 			return text
 		}
+	case ".zip":
+		text, err := parser.ExtractZIPText(filePath)
+		if err == nil {
+			return text
+		}
 	}
 	return ""
 }

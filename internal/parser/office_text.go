@@ -76,6 +76,37 @@ func ExtractMSGText(path string) (string, error) {
 	return strings.TrimSpace(text), nil
 }
 
+// ExtractZIPText lists archive entry names so a generically named archive
+// ("Check List Рейс 400.zip") can still reveal its pad/well.
+func ExtractZIPText(path string) (string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	if info.Size() > maxOfficeBytes {
+		return "", nil
+	}
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		return "", err
+	}
+	defer zr.Close()
+
+	var out strings.Builder
+	for _, entry := range zr.File {
+		out.WriteString(entry.Name)
+		out.WriteByte(' ')
+		if out.Len() > maxOfficeText {
+			break
+		}
+	}
+	text := out.String()
+	if len(text) > maxOfficeText {
+		text = text[:maxOfficeText]
+	}
+	return strings.TrimSpace(text), nil
+}
+
 func plainXML(data []byte) string {
 	text := xmlTagPattern.ReplaceAllString(string(data), " ")
 	return strings.NewReplacer("&amp;", "&", "&lt;", "<", "&gt;", ">",

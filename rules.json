@@ -1,5 +1,5 @@
 {
-  "active_pads": ["25", "34", "118", "146", "154", "166", "217"],
+  "active_pads": ["25", "34", "118", "131", "146", "154", "166", "217"],
   "category_rules": [
     {
       "name": "Obsolete Equipment Act",
@@ -25,6 +25,56 @@
       "auto_number": true,
       "keywords": ["paramreport", "param report", "parametr report", "parameter report", "vibration", "insite read"],
       "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "csv"]
+    },
+    {
+      "name": "Drilling Parameters",
+      "target_subfolder": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
+      "keywords": ["drilling parameters", "drilling_parameters", "drillingparameters", "_dsr", "dsr", "разница углов", "срезки с клина", "параметры бурения", "performance report", "perfomance report"],
+      "extensions": ["xlsx", "xls", "csv", "pdf", "rtf"]
+    },
+    {
+      "name": "Cheklist & HMS",
+      "target_subfolder": "400_Perform Services/01 DD/16 Cheklist & HMS",
+      "keywords": ["check list", "checklist", "cheklist", "hms"],
+      "extensions": ["zip", "pdf", "xlsx", "xlsm", "xls", "doc", "docx"]
+    },
+    {
+      "name": "Bit Reports",
+      "target_subfolder": "400_Perform Services/01 DD/09 Bit Reports",
+      "keywords": ["bit report", "bit_report", "долот"],
+      "extensions": ["pdf", "xlsx", "xls", "docx"]
+    },
+    {
+      "name": "Bit records",
+      "target_subfolder": "400_Perform Services/01 DD/08 Bit records",
+      "keywords": ["bit_records", "bit records", "bit record", "долот"],
+      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx", "csv"]
+    },
+    {
+      "name": "Fishing",
+      "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
+      "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг", "фото сборки"],
+      "extensions": ["pdf", "docx", "xlsx", "xls", "xlsm"]
+    },
+    {
+      "name": "BHA Reports",
+      "target_subfolder": "400_Perform Services/01 DD/05 BHA reports",
+      "keywords": ["bha report", "bha performance", "bha perfomance", "отчет кнбк", "отчёт кнбк"],
+      "extensions": []
+    },
+    {
+      "name": "Actual BHA",
+      "target_subfolder": "400_Perform Services/01 DD/04 Actual BHA",
+      "keywords": ["actual bha", "actual_bha", "фактический кнбк", "кнбк", "отход от клина"],
+      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx"]
+    },
+    {
+      "name": "Tool Test",
+      "target_subfolder": "400_Perform Services/02 MWD/04 Tool Test/{run}",
+      "run_subfolder": true,
+      "auto_number": true,
+      "keywords": ["tool test", "tool_test", "tool-test", "deck", "deck_test", "decktest", "deck test", "dgwd"],
+      "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "zip"]
     },
     {
       "name": "СИБИНТЕК",
@@ -68,14 +118,6 @@
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/с куста/TR",
       "keywords": ["с куста tr", "с_куста_tr", "kusta_tr", "tr_"],
       "extensions": []
-    },
-    {
-      "name": "Tool Test",
-      "target_subfolder": "400_Perform Services/02 MWD/04 Tool Test/{run}",
-      "run_subfolder": true,
-      "auto_number": true,
-      "keywords": ["tool test", "tool_test", "tool-test", "deck", "deck_test", "decktest", "deck test", "dgwd"],
-      "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "zip"]
     },
     {
       "name": "TFO",
@@ -142,34 +184,10 @@
       "extensions": ["xlsx", "xlsm", "xls", "doc", "docx", "msg"]
     },
     {
-      "name": "Fishing",
-      "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
-      "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг", "фото сборки"],
-      "extensions": ["pdf", "docx", "xlsx", "xls", "xlsm"]
-    },
-    {
-      "name": "Actual BHA",
-      "target_subfolder": "400_Perform Services/01 DD/04 Actual BHA",
-      "keywords": ["actual bha", "actual_bha", "фактический кнбк", "кнбк№", "кнбк №", "кнбк_", "кнбк "],
-      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx"]
-    },
-    {
       "name": "JPR",
       "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/JPR",
       "keywords": ["jpr", "jar performance", "jar perf"],
       "extensions": ["pdf", "xlsx", "xls"]
-    },
-    {
-      "name": "BHA Reports",
-      "target_subfolder": "400_Perform Services/01 DD/05 BHA reports",
-      "keywords": ["bha report", "bha performance", "bha perfomance", "отчет кнбк", "отчёт кнбк"],
-      "extensions": []
-    },
-    {
-      "name": "Drilling Parameters",
-      "target_subfolder": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
-      "keywords": ["drilling parameters", "drilling_parameters", "параметры бурения", "performance report", "perfomance report"],
-      "extensions": ["xlsx", "xls", "csv", "pdf"]
     },
     {
       "name": "MPR",
@@ -208,16 +226,10 @@
       "extensions": ["xls", "xlsx", "pdf", "doc", "docx", "msg"]
     },
     {
-      "name": "Bit Reports",
-      "target_subfolder": "400_Perform Services/01 DD/09 Bit Reports",
-      "keywords": ["bit report", "bit_report", "долот"],
-      "extensions": ["pdf", "xlsx", "xls", "docx"]
-    },
-    {
       "name": "ADI",
       "target_subfolder": "400_Perform Services/01 DD/02 ADI",
       "keywords": ["adi"],
-      "extensions": ["xlsx", "xls", "csv", "pdf"]
+      "extensions": ["adi", "xlsx", "xls", "csv", "pdf"]
     },
     {
       "name": "MWD Field E-mails / RT",
