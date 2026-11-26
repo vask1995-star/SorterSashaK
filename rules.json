@@ -20,6 +20,19 @@
       "extensions": []
     },
     {
+      "name": "Наработка ВЗД",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/Наработка ВЗД",
+      "keywords": ["наработка др", "наработка взд", "наработка дв"],
+      "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
+      "name": "Reliability Export & Sheet",
+      "target_subfolder": "400_Perform Services/02 MWD/08 Reliability Export & Sheet",
+      "keywords": ["reliability", "наработка", "insite_ni", "insite_"],
+      "extensions": ["zip", "xlsx", "xlsm", "xls", "csv", "pdf", "doc", "docx", "msg"],
+      "extract_msg_attachments": true
+    },
+    {
       "name": "Insite Read Parametr Report",
       "target_subfolder": "400_Perform Services/02 MWD/06 Insite Read_Parametr report",
       "auto_number": true,
@@ -207,18 +220,6 @@
       "keywords": ["eowr", "end of well report", "окончательный отчет"],
       "extensions": [],
       "overwrite": true
-    },
-    {
-      "name": "Наработка ВЗД",
-      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/Наработка ВЗД",
-      "keywords": ["наработка др", "наработка взд", "наработка дв"],
-      "extensions": ["pdf", "xlsx", "xls"]
-    },
-    {
-      "name": "Reliability Export & Sheet",
-      "target_subfolder": "400_Perform Services/02 MWD/08 Reliability Export & Sheet",
-      "keywords": ["reliability", "наработка"],
-      "extensions": ["xlsx", "xls", "csv", "pdf"]
     },
     {
       "name": "Spread Sheet",

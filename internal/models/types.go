@@ -2,15 +2,18 @@ package models
 
 // CategoryRule maps a document category to its destination folder layout.
 type CategoryRule struct {
-	Name               string   `json:"name"`
-	TargetSubfolder    string   `json:"target_subfolder"`
-	AppendRunSubfolder string   `json:"append_run_subfolder,omitempty"`
-	RunSubfolder       bool     `json:"run_subfolder,omitempty"`
-	AutoNumber         bool     `json:"auto_number,omitempty"`
-	Delete             bool     `json:"delete,omitempty"`
-	Overwrite          bool     `json:"overwrite,omitempty"`
-	Keywords           []string `json:"keywords"`
-	Extensions         []string `json:"extensions"`
+	Name               string `json:"name"`
+	TargetSubfolder    string `json:"target_subfolder"`
+	AppendRunSubfolder string `json:"append_run_subfolder,omitempty"`
+	RunSubfolder       bool   `json:"run_subfolder,omitempty"`
+	AutoNumber         bool   `json:"auto_number,omitempty"`
+	Delete             bool   `json:"delete,omitempty"`
+	Overwrite          bool   `json:"overwrite,omitempty"`
+	// ExtractMsgAttachments unpacks mail attachments into the target folder and
+	// archives the .msg itself instead of filing it as a document.
+	ExtractMsgAttachments bool     `json:"extract_msg_attachments,omitempty"`
+	Keywords              []string `json:"keywords"`
+	Extensions            []string `json:"extensions"`
 }
 
 // RulesConfig is the on-disk rules.json layout.
