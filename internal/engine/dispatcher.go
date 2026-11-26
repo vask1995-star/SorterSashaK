@@ -89,6 +89,12 @@ func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) mode
 		pad, well = entityFromContent(filePath, d.Rules.ActivePads)
 	}
 	note := ""
+	if pad != "" && well == "" {
+		if lastWell := d.lastWellFromFile(filePath, pad); lastWell != "" {
+			well = lastWell
+			note = "[Куст " + pad + " -> Скв " + lastWell + " из файла]"
+		}
+	}
 	if pad == "" && well == "" {
 		if serialWell, serial := d.resolveWellBySerial(fileName, incomingDir); serialWell != "" {
 			well = serialWell

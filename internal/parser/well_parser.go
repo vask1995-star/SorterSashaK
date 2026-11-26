@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -109,6 +111,48 @@ func ExtractPadAndWellFromText(text string, activePads []string) (string, string
 		}
 	}
 	return pad, ""
+}
+
+// ExtractLastWellForPad returns the last well token for pad in document order.
+// Cumulative journals list the newest well in the bottom row, so the final
+// match wins; neighbours must be non-alphanumeric to rule out serials/dates.
+func ExtractLastWellForPad(text, pad string) string {
+	pad = strings.ToUpper(strings.TrimSpace(pad))
+	if pad == "" || text == "" {
+		return ""
+	}
+	core := regexp.MustCompile(regexp.QuoteMeta(pad) + `-(\d{1,3}\p{L}?)`)
+	locs := core.FindAllStringSubmatchIndex(text, -1)
+	for i := len(locs) - 1; i >= 0; i-- {
+		loc := locs[i]
+		if !tokenBoundaryOK(text, loc[0], loc[1]) {
+			continue
+		}
+		if num := text[loc[2]:loc[3]]; num != pad {
+			return strings.ToUpper(pad + "-" + num)
+		}
+	}
+	return ""
+}
+
+// tokenBoundaryOK reports whether text[start:end] is a standalone token; the
+// boundary runes are checked by hand because RE2 cannot look around.
+func tokenBoundaryOK(text string, start, end int) bool {
+	if start > 0 {
+		if r, _ := utf8.DecodeLastRuneInString(text[:start]); isAlnumRune(r) {
+			return false
+		}
+	}
+	if end < len(text) {
+		if r, _ := utf8.DecodeRuneInString(text[end:]); isAlnumRune(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func isAlnumRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsNumber(r)
 }
 
 // normalizeName strips extension and trailing dates, then upper-cases the

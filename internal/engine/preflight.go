@@ -48,12 +48,33 @@ func entityFromContent(filePath string, activePads []string) (string, string) {
 	return "", ""
 }
 
+// lastWellFromFile returns the well named last in a spreadsheet or PDF body,
+// which is the newest row of a cumulative journal like a bit record.
+func (d *Dispatcher) lastWellFromFile(filePath, pad string) string {
+	switch strings.ToLower(filepath.Ext(filePath)) {
+	case ".xls", ".xlsx", ".xlsm", ".pdf":
+		well := parser.ExtractLastWellForPad(documentText(filePath), pad)
+		if well == "" {
+			return ""
+		}
+		if _, resolved, _, ok := d.ResolveWell(pad, well); ok {
+			return resolved
+		}
+	}
+	return ""
+}
+
 func documentText(filePath string) string {
 	switch strings.ToLower(filepath.Ext(filePath)) {
 	case ".pdf":
 		return parser.ExtractPDFText(filePath)
 	case ".xlsx", ".xlsm":
 		text, err := parser.ExtractXLSXText(filePath)
+		if err == nil {
+			return text
+		}
+	case ".xls":
+		text, err := parser.ExtractXLSText(filePath)
 		if err == nil {
 			return text
 		}
