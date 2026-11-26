@@ -51,7 +51,7 @@ func TestStateServeIndex(t *testing.T) {
 	srv, _ := newTestServer(t)
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "БурСервис") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Korin+") {
 		t.Fatalf("index: code=%d", rec.Code)
 	}
 

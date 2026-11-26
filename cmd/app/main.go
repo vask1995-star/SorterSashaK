@@ -63,7 +63,7 @@ func openBrowser(url string) {
 // fatal reports startup failures to a log file: the GUI build has no console.
 func fatal(err error) {
 	log.SetFlags(0)
-	log.SetPrefix("drilling-dispatcher: ")
+	log.SetPrefix("Korin+ DrillingDispatcher: ")
 	log.Println(err)
 	if exe, exeErr := os.Executable(); exeErr == nil {
 		path := filepath.Join(filepath.Dir(exe), "launcher-error.log")
