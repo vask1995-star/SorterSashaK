@@ -3,6 +3,7 @@ package engine
 import (
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"drilling-dispatcher/internal/models"
@@ -45,7 +46,7 @@ func ClassifyFileRule(filename string, rules []models.CategoryRule) (targetSubfo
 			return "", run, false, true
 		}
 
-		sub := expandRunFolder(rule.TargetSubfolder, run)
+		sub := expandRunFolder(rule.TargetSubfolder, runForFolder(rule, run))
 		if rule.AppendRunSubfolder != "" && run != "" {
 			sub += "/" + strings.ReplaceAll(rule.AppendRunSubfolder, "{run}", run)
 		}
@@ -65,6 +66,24 @@ func matchesRule(rule models.CategoryRule, lowerName string) bool {
 		}
 	}
 	return false
+}
+
+// runForFolder returns the run value used in the destination folder. Rules with
+// run_subfolder group 3-digit runs by hundreds (Run210 -> 200) so one folder
+// collects a whole run bucket; 1-2 digit runs keep their exact value.
+func runForFolder(rule models.CategoryRule, run string) string {
+	if !rule.RunSubfolder {
+		return run
+	}
+	return hundredsBucket(run)
+}
+
+func hundredsBucket(run string) string {
+	n, err := strconv.Atoi(run)
+	if err != nil || n < 100 {
+		return run
+	}
+	return strconv.Itoa(n / 100 * 100)
 }
 
 // expandRunFolder substitutes {run} in a target path. Unknown runs drop the

@@ -65,6 +65,7 @@ var canonicalWellTree = []string{
 	ddRoot400 + "02 MWD/14 E-mails/ИГиРГИ/HOR",
 	ddRoot400 + "02 MWD/14 E-mails/ИГиРГИ/Pilot",
 	ddRoot400 + "02 MWD/14 E-mails/ИГиРГИ/TR",
+	ddRoot400 + "02 MWD/14 E-mails/с куста",
 	ddRoot400 + "02 MWD/14 E-mails/с куста/BS",
 	ddRoot400 + "02 MWD/14 E-mails/с куста/HOR",
 	ddRoot400 + "02 MWD/14 E-mails/с куста/Pilot",

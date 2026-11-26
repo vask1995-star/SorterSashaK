@@ -14,6 +14,12 @@
       "extensions": ["pdf", "xlsx", "xls", "csv", "txt"]
     },
     {
+      "name": "EOWR Field Data (MEM)",
+      "target_subfolder": "600_Complete Reports/02 EOWR/1 - Field data",
+      "keywords": ["_mem_", " mem ", "_mem.", "mem_"],
+      "extensions": []
+    },
+    {
       "name": "СИБИНТЕК",
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/СИБИНТЕК",
       "auto_number": true,
@@ -59,9 +65,10 @@
     {
       "name": "Tool Test",
       "target_subfolder": "400_Perform Services/02 MWD/04 Tool Test/{run}",
+      "run_subfolder": true,
       "auto_number": true,
-      "keywords": ["tool test", "tool_test", "tool-test", "deck test", "deck_test", "dgwd"],
-      "extensions": []
+      "keywords": ["tool test", "tool_test", "tool-test", "deck", "deck_test", "dgwd"],
+      "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "zip"]
     },
     {
       "name": "TFO",
@@ -190,6 +197,12 @@
       "target_subfolder": "400_Perform Services/01 DD/02 ADI",
       "keywords": ["adi"],
       "extensions": ["xlsx", "xls", "csv", "pdf"]
+    },
+    {
+      "name": "MWD Field E-mails / RT",
+      "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/с куста",
+      "keywords": ["_rt_", " rt ", "_rt.", "rt_"],
+      "extensions": []
     }
   ]
 }

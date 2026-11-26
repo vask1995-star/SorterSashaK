@@ -81,6 +81,60 @@ func TestSerialLookupResolvesWell(t *testing.T) {
 	})
 }
 
+// TestDeckMEMRTRouting locks Deck-to-Tool-Test run bucketing, MEM field data
+// and RT correspondence routing.
+func TestDeckMEMRTRouting(t *testing.T) {
+	rules := loadRulesForTest(t)
+	const (
+		toolTest200 = mwdBase + "/04 Tool Test/200"
+		eowrField   = "600_Complete Reports/02 EOWR/1 - Field data"
+		kustaMails  = mwdBase + "/14 E-mails/с куста"
+	)
+	cases := map[string]string{
+		"1 Deck-Russkoe25-25-09-Транспорт-Run210.msg":     toolTest200,
+		"2 RE_ Deck-Russkoe25-25-09-Транспорт-Run210.msg": toolTest200,
+		"RUSS_25_25-09_KND_MEM_MD_476m.msg":               eowrField,
+		"RUSS_25_25-09_KND_RT_MD_476m.msg":                kustaMails,
+	}
+	for name, want := range cases {
+		sub, _, _ := ClassifyFile(name, rules.CategoryRules)
+		if sub != want {
+			t.Errorf("%s: subfolder = %q, want %q", name, sub, want)
+		}
+	}
+}
+
+// TestRunBucketingKeepsFileNames ensures run_subfolder does not rename files:
+// manual "1 "/"2 " prefixes and the original name survive the move.
+func TestRunBucketingKeepsFileNames(t *testing.T) {
+	rules := loadRulesForTest(t)
+	names := []string{
+		"1 Deck-Russkoe25-25-09-Транспорт-Run210.msg",
+		"2 RE_ Deck-Russkoe25-25-09-Транспорт-Run210.msg",
+		"RUSS_25_25-09_KND_RT_MD_476m.msg",
+	}
+	for _, name := range names {
+		sub, _, auto := ClassifyFile(name, rules.CategoryRules)
+		dest := filepath.Join(t.TempDir(), filepath.FromSlash(sub))
+		if got := filepath.Base(ResolveTargetFilename(name, dest, auto)); got != name {
+			t.Errorf("%s: target name = %q, want %q", name, got, name)
+		}
+	}
+}
+
+// TestHundredsBucket covers run_subfolder bucketing boundaries.
+func TestHundredsBucket(t *testing.T) {
+	cases := map[string]string{
+		"210": "200", "200": "200", "500": "500", "299": "200",
+		"99": "99", "5": "5", "": "",
+	}
+	for in, want := range cases {
+		if got := hundredsBucket(in); got != want {
+			t.Errorf("hundredsBucket(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func newSerialSetup(t *testing.T) (*Dispatcher, string, string) {
 	t.Helper()
 	root := t.TempDir()
