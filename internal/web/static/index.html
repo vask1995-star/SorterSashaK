@@ -1,506 +1,2218 @@
-<!DOCTYPE html>
-<html lang="ru">
+<!doctype html>
+<html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ООО «БурСервис»</title>
+<title>БурСервис · Диспетчер документации</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230071E3'/%3E%3C/svg%3E">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('bs-theme');
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    } catch (err) {
+      document.documentElement.dataset.theme = 'light';
+    }
+  })();
+</script>
 <style>
   :root {
-    --crimson: #200505;
-    --accent: #FF4D4D;
-    --accent-dark: #c62f2f;
-    --bg: #f5f1ef;
-    --panel: #ffffff;
-    --line: #e3d9d4;
-    --text: #2a1b18;
-    --muted: #7d6b66;
-    --console: #1e1e1e;
-    --dry: #DCDCAA;
-    --moved: #4EC9B0;
-    --skipped: #888888;
-    --quarantine: #FF8C00;
-    --error: #F44747;
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-2: #FAFAFC;
+    --surface-3: #EFEFF3;
+    --line: rgba(0, 0, 0, 0.08);
+    --line-strong: rgba(0, 0, 0, 0.14);
+    --text: #1D1D1F;
+    --muted: #86868B;
+    --accent: #0071E3;
+    --accent-soft: rgba(0, 113, 227, 0.10);
+    --ok: #34C759;
+    --ok-soft: rgba(52, 199, 89, 0.12);
+    --warn: #FF9500;
+    --warn-soft: rgba(255, 149, 0, 0.12);
+    --err: #FF3B30;
+    --err-soft: rgba(255, 59, 48, 0.10);
+    --ap-created: #0071E3;
+    --ap-waiting: #A66A00;
+    --ap-approval: #C2410C;
+    --ap-work: #0B6BCB;
+    --ap-documents: #5B4FCF;
+    --ap-transit: #0E7490;
+    --ap-destination: #248A3D;
+    --ap-cancelled: #6E6E73;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.04);
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.18), 0 4px 18px rgba(0, 0, 0, 0.10);
+    --radius-card: 16px;
+    --radius: 12px;
+    --radius-sm: 9px;
   }
+
+  [data-theme="dark"] {
+    --bg: #000000;
+    --surface: #1C1C1E;
+    --surface-2: #111113;
+    --surface-3: #2C2C2E;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --text: #F5F5F7;
+    --muted: #98989D;
+    --accent: #0A84FF;
+    --accent-soft: rgba(10, 132, 255, 0.16);
+    --ok: #30D158;
+    --ok-soft: rgba(48, 209, 88, 0.14);
+    --warn: #FF9F0A;
+    --warn-soft: rgba(255, 159, 10, 0.14);
+    --err: #FF453A;
+    --err-soft: rgba(255, 69, 58, 0.14);
+    --ap-created: #4DA3FF;
+    --ap-waiting: #FFC44D;
+    --ap-approval: #FF9F5A;
+    --ap-work: #5AB0FF;
+    --ap-documents: #A5A5FF;
+    --ap-transit: #5AD1E6;
+    --ap-destination: #5BE37D;
+    --ap-cancelled: #A1A1A6;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.25);
+    --shadow: 0 10px 34px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.7), 0 6px 20px rgba(0, 0, 0, 0.5);
+  }
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+
+  html, body { min-height: 100%; }
+
   body {
-    font-family: 'Roboto', 'Segoe UI', sans-serif;
-    background: var(--bg);
+    margin: 0;
     color: var(--text);
+    background: var(--bg);
+    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
     font-size: 14px;
-    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
-  header {
-    background: var(--crimson);
+
+  button, input, select, textarea { font: inherit; }
+  button { color: inherit; }
+  ::selection { background: var(--accent-soft); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shell {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+
+  /* ------------------------------------------------------------------ topbar */
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0 -24px 20px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: saturate(180%) blur(16px);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #0A84FF, #0066CC);
     color: #fff;
-    border-bottom: 3px solid var(--accent);
-    padding: 14px 24px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.28);
+  }
+
+  .brand-text { min-width: 0; }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-title span { color: var(--muted); font-weight: 400; }
+  .brand-sub {
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .global-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(440px, 32vw);
+    min-width: 220px;
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-3);
+    color: var(--muted);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  .global-search:focus-within {
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .global-search svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+  .global-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .global-search input::placeholder { color: var(--muted); }
+
+  .search-clear {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .search-clear:hover { background: var(--surface-3); color: var(--text); }
+  .search-clear[hidden] { display: none; }
+
+  kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .pill b { color: var(--text); font-weight: 600; }
+
+  .state-pill {
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    align-self: center;
+    border-radius: 999px;
+    min-width: 0;
+  }
+
+  .state-pill .dot { width: 6px; height: 6px; flex: 0 0 6px; }
+
+  .state-text {
+    max-width: 170px;
+    overflow: hidden;
+    color: var(--text);
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .dot.err { background: var(--err); box-shadow: 0 0 0 3px var(--err-soft); }
+  .dot.accent { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-3);
+  }
+
+  .segmented button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .segmented button:hover { color: var(--text); }
+  .segmented button.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm); }
+  .theme-switch button.active { color: var(--accent); }
+  .theme-switch svg { width: 15px; height: 15px; }
+
+  /* -------------------------------------------------------------- workspace */
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .workspace-main { min-width: 0; }
+
+  .sidebar {
+    position: sticky;
+    top: 82px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 64px;
+    max-height: calc(100vh - 100px);
+    padding: 8px 6px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .nav-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .nav-item:hover { background: var(--surface-3); color: var(--text); }
+
+  .nav-item.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .nav-icon { display: grid; place-items: center; width: 22px; height: 22px; }
+  .nav-icon svg { width: 21px; height: 21px; }
+  .nav-label { display: none; }
+
+  .nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--err-soft);
+    color: var(--err);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nav-badge[hidden] { display: none; }
+  .nav-item.active .nav-badge { background: rgba(255, 255, 255, 0.24); color: #fff; }
+
+  .rail-help { font-size: 16px; font-weight: 700; font-family: inherit; }
+  .sidebar-spacer { flex: 1 1 auto; min-height: 16px; }
+  .sidebar-sep { height: 1px; flex: 0 0 1px; margin: 2px 4px; background: var(--line); }
+
+  /* ----------------------------------------------------------------- panels */
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: rise 0.22s ease both; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .panel-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+  .panel-head h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .panel-sub {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    max-width: 720px;
+  }
+
+  .help-dot {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  }
+
+  .help-dot:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+  .panel-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .freshness {
+    margin-right: 2px;
+    color: var(--muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--line-strong); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+  .btn.btn-primary {
+    border-color: transparent;
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+
+  .btn.btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: transparent;
+    filter: brightness(1.08);
+  }
+
+  .btn.copied {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .btn-excel-icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: #1D6F42;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(29, 111, 66, 0.22);
+  }
+
+  .btn-excel-icon:hover:not(:disabled) { background: #248A3D; border-color: transparent; }
+  .btn-excel-icon svg { width: 17px; height: 17px; }
+
+  /* ------------------------------------------------------------------- KPIs */
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .kpi {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 84px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  .kpi:hover {
+    transform: translateY(-1px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow);
+  }
+
+  .kpi.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .kpi-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .kpi-label::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .kpi.ok .kpi-label::before { background: var(--ok); }
+  .kpi.warn .kpi-label::before { background: var(--warn); }
+  .kpi.err .kpi-label::before { background: var(--err); }
+  .kpi.accent .kpi-label::before { background: var(--accent); }
+
+  .kpi-value {
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi.ok .kpi-value { color: var(--ok); }
+  .kpi.warn .kpi-value { color: var(--warn); }
+  .kpi.err .kpi-value { color: var(--err); }
+  .kpi.accent .kpi-value { color: var(--accent); }
+
+  /* ----------------------------------------------------------------- tables */
+
+  .queue-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .toolbar-meta {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .toolbar-spacer { flex: 1 1 auto; }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .switch input {
+    appearance: none;
+    position: relative;
+    width: 38px;
+    height: 21px;
+    flex: 0 0 38px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-3);
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .switch input::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+  }
+
+  .switch input:checked { background: var(--accent); border-color: transparent; }
+  .switch input:checked::after { transform: translateX(17px); }
+
+  .switch-hint { color: var(--muted); font-size: 11px; }
+
+  .table-wrap {
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: 52vh;
+    background: var(--surface);
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+
+  tbody tr.row-warn td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+  tbody tr.row-error td:first-child { box-shadow: inset 3px 0 0 var(--err); }
+
+  .num, .tabular { font-variant-numeric: tabular-nums; }
+
+  .file-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+  .file-label {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .file-sub {
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .ext-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 18px;
+    flex: 0 0 auto;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--surface-3);
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .ext-pdf { background: var(--err-soft); color: var(--err); }
+  .ext-xlsx, .ext-xls, .ext-csv { background: var(--ok-soft); color: var(--ok); }
+  .ext-msg, .ext-eml { background: var(--accent-soft); color: var(--accent); }
+  .ext-zip, .ext-rar { background: var(--warn-soft); color: var(--warn); }
+
+  .well-pad {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .well-id {
+    margin-top: 1px;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .well-id.muted { color: var(--muted); font-weight: 500; }
+
+  .path-text {
+    display: block;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .details-text {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .muted { color: var(--muted); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .badge.ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+  .badge.err { border-color: transparent; background: var(--err-soft); color: var(--err); }
+  .badge.info { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+  .badge.neutral { background: var(--surface-3); color: var(--muted); }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  }
+
+  .icon-btn:hover { color: var(--accent); border-color: var(--line-strong); background: var(--surface-2); }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  .journal-table { table-layout: fixed; }
+  .journal-time { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .journal-title { font-weight: 500; overflow-wrap: anywhere; }
+  .journal-note { margin-top: 2px; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+
+  .empty {
+    padding: 46px 24px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .empty-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    color: var(--muted);
+  }
+
+  .empty-icon svg { width: 20px; height: 20px; }
+  .empty-title { margin-bottom: 4px; color: var(--text); font-size: 13.5px; font-weight: 600; }
+  .empty-sub { font-size: 12px; }
+  .empty .btn { margin-top: 12px; }
+
+  .panel-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    box-shadow: 0 6px 18px rgba(32, 5, 5, .22);
+    padding: 14px 24px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
   }
-  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .brand-mark {
-    width: 38px; height: 38px; flex: 0 0 38px;
-    border-radius: 9px;
-    background: radial-gradient(circle at 30% 25%, var(--accent), #8f1d1d 70%);
-    display: grid; place-items: center;
-    font-weight: 700; letter-spacing: .5px; font-size: 15px;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+
+  .panel-foot .meta {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
   }
-  .brand-title { font-size: 16px; font-weight: 600; letter-spacing: .2px; }
-  .brand-sub { font-size: 11.5px; color: #e7c9c6; margin-top: 2px; letter-spacing: .5px; text-transform: uppercase; }
-  .engineer {
-    font-size: 12.5px; color: #f3dedb;
-    border: 1px solid rgba(255, 77, 77, .45);
-    background: rgba(255, 77, 77, .12);
+
+  /* --------------------------------------------------------------- settings */
+
+  .settings-body { padding: 22px 24px 24px; }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > span { color: var(--muted); font-size: 11px; font-weight: 500; }
+  .span-2 { grid-column: 1 / -1; }
+
+  .field input {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .input-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .input-row input { flex: 1 1 auto; min-width: 0; }
+  .input-row .btn { flex: 0 0 auto; }
+
+  .chips-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+
+  .info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 7px 14px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
     white-space: nowrap;
   }
-  main { max-width: 1280px; margin: 0 auto; padding: 22px 20px 34px; }
-  .layout { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 16px 18px;
-    box-shadow: 0 2px 10px rgba(60, 25, 20, .05);
-  }
-  .card + .card { margin-top: 14px; }
-  .card-title {
-    font-size: 11.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
-    color: var(--muted); margin: 0 0 12px;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .card-title::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--accent); }
-  label.field { display: block; margin-bottom: 12px; }
-  label.field:last-of-type { margin-bottom: 0; }
-  .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-  input[type="text"], input[type="number"] {
-    width: 100%; padding: 9px 11px;
-    border: 1px solid #d9cdc8; border-radius: 8px;
-    font: inherit; color: var(--text); background: #fcfaf9;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  input[type="text"]:focus, input[type="number"]:focus {
-    outline: none; border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(255, 77, 77, .16);
-    background: #fff;
-  }
-  .row { display: flex; gap: 8px; }
-  .row > input { flex: 1 1 auto; min-width: 0; }
-  .btn {
-    font: inherit; font-size: 12.5px; font-weight: 600;
-    border-radius: 8px; padding: 9px 14px;
-    border: 1px solid #d6c9c4; background: #fff; color: #4a3430;
-    cursor: pointer; white-space: nowrap;
-    transition: background .15s, border-color .15s, transform .05s, opacity .15s;
-  }
-  .btn:hover:not(:disabled) { background: #f8f0ee; border-color: #c9b6b0; }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:disabled { opacity: .55; cursor: default; }
-  .btn.accent { border-color: rgba(255, 77, 77, .55); color: var(--accent-dark); background: #fff5f4; }
-  .btn.accent:hover:not(:disabled) { background: #ffe9e7; }
-  .btn.primary {
-    width: 100%; margin-top: 14px; padding: 12px 16px;
-    font-size: 13.5px; letter-spacing: .3px;
-    color: #fff; border: 1px solid #b52a2a;
-    background: linear-gradient(180deg, #ff5b5b, #d83232);
-    box-shadow: 0 4px 12px rgba(216, 50, 50, .28);
-  }
-  .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff6a6a, #c62f2f); }
-  .switch-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 10px 12px; margin-top: 12px;
-    border: 1px dashed #dfd2cc; border-radius: 8px; background: #fdfbfa;
-  }
-  .switch { display: flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; font-size: 13px; }
-  .switch input { appearance: none; width: 38px; height: 21px; border-radius: 999px; background: #cfc2bd; position: relative; cursor: pointer; transition: background .18s; margin: 0; flex: 0 0 38px; }
-  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .18s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-  .switch input:checked { background: #2f9e7f; }
-  .switch input:checked::after { transform: translateX(17px); }
-  .switch-hint { font-size: 11px; color: var(--muted); }
+
+  .info-chip b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
   .outlook-box {
-    margin-top: 12px; padding: 0 12px 12px;
-    border: 1px dashed #dfd2cc; border-radius: 9px; background: #fdfbfa;
+    margin-top: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    overflow: hidden;
   }
+
   .outlook-box summary {
-    cursor: pointer; padding: 10px 0 8px;
-    font-size: 12px; font-weight: 600; color: var(--accent-dark);
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
   }
+
   .outlook-box summary::marker { color: var(--accent); }
-  .outlook-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .55fr); gap: 8px; margin-bottom: 10px; }
-  .outlook-grid label.field { margin-bottom: 0; }
-  .outlook-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .outlook-actions .switch { font-size: 12px; }
-  .outlook-actions .switch input { width: 32px; height: 18px; flex: 0 0 32px; }
-  .outlook-actions .switch input::after { width: 12px; height: 12px; }
-  .outlook-actions .switch input:checked::after { transform: translateX(14px); }
-  .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-bottom: 14px; }
-  .metric {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-    padding: 10px 12px; border-top: 3px solid #ddd0ca; min-width: 0;
+  .outlook-body { padding: 0 14px 14px; }
+
+  .outlook-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.4fr);
+    gap: 10px;
+    margin-bottom: 12px;
   }
-  .metric-label { font-size: 10.5px; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .metric-value { font-size: 22px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
-  .metric.total { border-top-color: #8b6f68; }
-  .metric.moved { border-top-color: var(--moved); }
-  .metric.skipped { border-top-color: #999; }
-  .metric.quarantine { border-top-color: var(--quarantine); }
-  .metric.error { border-top-color: var(--error); }
-  .metric.moved .metric-value { color: #2b8a76; }
-  .metric.quarantine .metric-value { color: #b96500; }
-  .metric.error .metric-value { color: #c22b2b; }
-  .console-card { background: var(--console); border: 1px solid #2c2c2c; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-  .console-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 10px 14px; background: #252526; border-bottom: 1px solid #333;
-    color: #cfcfcf; font-size: 11.5px; letter-spacing: 1px; text-transform: uppercase;
-  }
-  .console-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--moved); box-shadow: 0 0 8px rgba(78, 201, 176, .7); display: inline-block; margin-right: 7px; }
-  .console { height: 380px; overflow-y: auto; padding: 10px 12px 14px; font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.55; color: #d4d4d4; }
-  .console::-webkit-scrollbar { width: 10px; }
-  .console::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 6px; }
-  .console::-webkit-scrollbar-track { background: #1a1a1a; }
-  .line { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.035); }
-  .line .time { color: #6f6f6f; flex: 0 0 auto; }
-  .line .body { flex: 1 1 260px; min-width: 0; word-break: break-word; }
-  .line .file { color: #dcdcdc; }
-  .line .path { color: #9c9c9c; }
-  .line .note { color: #bdbdbd; }
-  .badge {
-    display: inline-block; flex: 0 0 auto; min-width: 74px; text-align: center;
-    padding: 0 7px; border-radius: 4px; font-weight: 700; font-size: 10.5px; letter-spacing: .6px;
-    line-height: 18px; background: rgba(255,255,255,.07);
-  }
-  .badge.dry-run { color: var(--dry); }
-  .badge.moved { color: var(--moved); }
-  .badge.skipped { color: var(--skipped); }
-  .badge.quarantine { color: var(--quarantine); }
-  .badge.error { color: var(--error); }
-  .badge.info { color: #9cdcfe; }
-  .empty { color: #7a7a7a; font-style: italic; padding: 6px 2px; }
-  .statusbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: #191919; border-top: 1px solid #2c2c2c; color: #8a8a8a; font-size: 11.5px; }
-  .clear { background: none; border: none; color: #9a9a9a; font: inherit; font-size: 11px; cursor: pointer; padding: 0; }
-  .clear:hover { color: var(--accent); }
-  .console-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .ghost-btn {
-    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18);
-    border-radius: 6px; color: #d6d6d6; font: inherit; font-size: 11px;
-    letter-spacing: 0; text-transform: none; padding: 4px 10px; cursor: pointer;
-    transition: background .15s, border-color .15s, color .15s;
-  }
-  .ghost-btn:hover { background: rgba(255, 255, 255, .12); border-color: var(--accent); color: #fff; }
-  .ghost-btn:active { transform: translateY(1px); }
-  .ghost-btn.copied { border-color: var(--moved); color: var(--moved); }
-  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .btn.help {
-    background: rgba(255, 255, 255, .06);
-    border-color: rgba(255, 77, 77, .5);
-    color: #ffe6e3;
-    padding: 7px 13px;
-  }
-  .btn.help:hover:not(:disabled) { background: rgba(255, 77, 77, .18); border-color: var(--accent); }
+
+  .outlook-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .settings-note { margin: 16px 0 0; color: var(--muted); font-size: 11.5px; }
+
+  /* ----------------------------------------------------------------- modals */
+
   body.modal-open { overflow: hidden; }
-  .modal-overlay {
-    position: fixed; inset: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
-    background: rgba(18, 3, 3, .74);
-    backdrop-filter: blur(3px);
-  }
-  .modal-overlay[hidden] { display: none; }
+
   .modal {
-    width: min(780px, 100%); max-height: 88vh;
-    display: flex; flex-direction: column;
-    color: #f1e5e3;
-    background: linear-gradient(165deg, #2a1210 0%, #1a0808 55%, #150505 100%);
-    border: 1px solid rgba(255, 77, 77, .34);
-    border-radius: 14px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .06);
-    animation: modalIn .16s ease-out;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
-  @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+
+  .modal[hidden] { display: none; }
+
+  .modal-card {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, 92vw);
+    max-width: 560px;
+    max-height: 88vh;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .modal-card.wide { width: min(1240px, 95vw); max-width: 1240px; max-height: 92vh; }
+  .modal-card.help { width: min(760px, 94vw); max-width: 760px; }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+
   .modal-head {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
-    padding: 18px 22px 14px;
-    border-bottom: 1px solid rgba(255, 77, 77, .2);
-    background: linear-gradient(180deg, rgba(255, 77, 77, .08), transparent);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: nowrap;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
   }
-  .modal-eyebrow { font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #ff9a96; }
-  .modal-head h2 { margin: 4px 0 0; font-size: 19px; font-weight: 600; letter-spacing: .2px; }
+
+  .modal-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+
+  .modal-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: nowrap;
+  }
+
+  .modal-title-row h2 { flex: 1 1 auto; min-width: 0; }
+
+  .modal-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+
+  .modal-eyebrow {
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
   .modal-close {
-    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px;
-    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 77, 77, .3);
-    color: #ffd9d6; font-size: 20px; line-height: 1; cursor: pointer;
-    transition: background .15s, color .15s;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    padding: 0;
+    align-self: flex-start;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease;
   }
-  .modal-close:hover { background: rgba(255, 77, 77, .25); color: #fff; }
-  .modal-body { padding: 18px 22px 6px; overflow-y: auto; font-size: 13px; line-height: 1.65; color: #ddcdca; }
-  .modal-body::-webkit-scrollbar { width: 10px; }
-  .modal-body::-webkit-scrollbar-thumb { background: #4a2a28; border-radius: 6px; }
-  .modal-body::-webkit-scrollbar-track { background: #1a0808; }
-  .help-section + .help-section { margin-top: 18px; }
-  .help-section h3 {
-    margin: 0 0 8px; font-size: 12px; font-weight: 700;
-    letter-spacing: 1.1px; text-transform: uppercase; color: #ffb3ae;
-    display: flex; align-items: center; gap: 8px;
+
+  .modal-close:hover { color: var(--text); background: var(--surface-3); }
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 20px 22px 22px;
+    scrollbar-color: var(--line-strong) transparent;
   }
-  .help-section h3::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--accent); }
-  .modal-body p { margin: 0 0 8px; }
-  .modal-body ol, .modal-body ul { margin: 0; padding-left: 20px; }
-  .modal-body li { margin: 6px 0; }
-  .modal-body li::marker { color: var(--accent); font-weight: 700; }
-  .modal-body strong { color: #fff3f1; font-weight: 600; }
-  .help-item { padding: 9px 12px; border-radius: 9px; background: rgba(255, 255, 255, .04); border-left: 2px solid rgba(255, 77, 77, .5); margin-top: 8px; }
-  .help-item b { color: #fff3f1; }
-  .chip {
-    display: inline-block; padding: 0 6px; border-radius: 5px;
-    font-size: 12px; color: #ffd9d6; white-space: nowrap;
-    background: rgba(255, 77, 77, .14); border: 1px solid rgba(255, 77, 77, .32);
-  }
-  .chip.mono { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 11.5px; }
+
+  .modal-body.tight { padding: 16px 20px 20px; }
+
   .modal-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 13px 22px; border-top: 1px solid rgba(255, 77, 77, .2); background: rgba(0, 0, 0, .22);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 22px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
   }
-  .modal-note { font-size: 11px; color: #a58e8a; }
-  .modal-foot .btn.primary { width: auto; margin: 0; padding: 10px 22px; }
-  @media (max-width: 940px) {
-    .layout { grid-template-columns: 1fr; }
-    .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .metric.total { grid-column: span 2; }
-    .console { height: 300px; }
+
+  .modal-note { color: var(--muted); font-size: 11px; }
+
+  .help-section + .help-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .help-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .help-section h3::before {
+    content: '';
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .modal-body p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.6; }
+  .modal-body ol, .modal-body ul { margin: 0; padding-left: 20px; }
+  .modal-body li { margin: 5px 0; }
+  .modal-body li::marker { color: var(--accent); font-weight: 700; }
+  .modal-body strong { color: var(--text); font-weight: 600; }
+
+  .help-item {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-left: 2px solid var(--accent);
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+  }
+
+  .help-item b { color: var(--text); }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .chip.mono { font-family: 'Roboto Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 10px 14px;
+    margin: 0;
+    font-size: 12.5px;
+  }
+
+  .detail-grid dt { color: var(--muted); }
+  .detail-grid dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+  .detail-path {
+    display: block;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  /* ------------------------------------------------------------------ toast */
+
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 120;
+    max-width: 420px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .toast.show { opacity: 1; transform: none; }
+  .toast.ok { box-shadow: var(--shadow-lg), inset 3px 0 0 var(--ok); }
+  .toast.warn { box-shadow: var(--shadow-lg), inset 3px 0 0 var(--warn); }
+  .toast.error { box-shadow: var(--shadow-lg), inset 3px 0 0 var(--err); }
+  .toast.info { box-shadow: var(--shadow-lg), inset 3px 0 0 var(--accent); }
+
+  /* ---------------------------------------------------------------- footer */
+
+  .app-footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding: 14px 4px 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  /* ------------------------------------------------------------- responsive */
+
+  @media (max-width: 1180px) {
+    .global-search { width: min(340px, 28vw); }
+    .state-text { max-width: 120px; }
+  }
+
+  @media (max-width: 980px) {
+    .shell { padding: 0 16px 30px; }
+
+    .topbar {
+      flex-wrap: wrap;
+      margin: 0 -16px 16px;
+      padding: 10px 16px;
+      gap: 10px;
+    }
+
+    .brand { flex: 0 1 auto; }
+    .global-search { order: 3; width: 100%; min-width: 0; }
+    .topbar-right { flex: 0 1 auto; margin-left: auto; }
+
+    .panel-head { flex-direction: column; gap: 14px; }
+    .panel-actions { width: 100%; justify-content: flex-start; }
+
+    .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .col-details, .cell-details { display: none; }
+    .table-wrap { max-height: 56vh; }
+  }
+
+  @media (max-width: 720px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+
+    .sidebar {
+      position: static;
+      flex-direction: row;
+      width: auto;
+      max-height: none;
+      overflow-x: auto;
+      padding: 6px;
+    }
+
+    .sidebar-spacer, .sidebar-sep { display: none; }
+    .brand-sub { display: none; }
+    .state-pill { display: none; }
+    .global-search kbd { display: none; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .settings-grid, .outlook-grid { grid-template-columns: minmax(0, 1fr); }
+    .span-2 { grid-column: auto; }
+    .detail-grid { grid-template-columns: minmax(0, 1fr); gap: 4px 0; }
+    .detail-grid dd { margin-bottom: 8px; }
+    .modal { padding: 10px; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <div class="brand-mark">БС</div>
-    <div>
-      <div class="brand-title">ООО «БурСервис»</div>
-      <div class="brand-sub">Автоматическое распределение документации по скважинам</div>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand" title="ООО «БурСервис»">
+      <div class="brand-mark" aria-hidden="true">Б</div>
+      <div class="brand-text">
+        <div class="brand-title">БурСервис <span>Диспетчер</span></div>
+        <div class="brand-sub">Сортировка · префлайт · Nextcloud</div>
+      </div>
+    </div>
+
+    <div class="global-search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.6-3.6"></path>
+      </svg>
+      <input type="search" id="globalSearch" autocomplete="off" spellcheck="false" placeholder="Поиск: файл, куст, скважина, путь…" aria-label="Глобальный поиск по очереди и журналу">
+      <button class="search-clear" id="searchClear" type="button" title="Очистить поиск" aria-label="Очистить поиск" hidden>✕</button>
+      <kbd>/</kbd>
+    </div>
+
+    <div class="topbar-right">
+      <div class="pill state-pill" id="incomingPill" title="Входящая папка не выбрана">
+        <span class="dot err" id="incomingDot"></span>
+        <span class="state-text" id="incomingPillText">Входящие</span>
+      </div>
+      <div class="pill state-pill" id="targetPill" title="Базовый каталог не задан">
+        <span class="dot err" id="targetDot"></span>
+        <span class="state-text" id="targetPillText">Nextcloud</span>
+      </div>
+      <div class="pill state-pill" id="modePill" title="Тестовый режим: файлы не перемещаются">
+        <span class="dot warn" id="modeDot"></span>
+        <span class="state-text" id="modePillText">Dry Run</span>
+      </div>
+      <div class="segmented theme-switch" role="group" aria-label="Тема оформления">
+        <button type="button" id="themeLight" title="Светлая тема" aria-label="Светлая тема" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+        </button>
+        <button type="button" id="themeDark" title="Тёмная тема" aria-label="Тёмная тема" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Разделы приложения">
+      <button class="nav-item active" type="button" data-view="queue" title="Очередь и префлайт" aria-label="Очередь и префлайт" aria-pressed="true">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M4 12h16M4 18h10"></path>
+            <circle cx="19" cy="18" r="2"></circle>
+          </svg>
+        </span>
+        <span class="nav-label">Очередь</span>
+        <span class="nav-badge" id="queueBadge" hidden>0</span>
+      </button>
+
+      <button class="nav-item" type="button" data-view="journal" title="История и журнал" aria-label="История и журнал" aria-pressed="false">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+        </span>
+        <span class="nav-label">Журнал</span>
+      </button>
+
+      <button class="nav-item" type="button" data-view="settings" title="Правила и настройки" aria-label="Правила и настройки" aria-pressed="false">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"></path>
+            <circle cx="16" cy="6" r="2"></circle>
+            <circle cx="8" cy="12" r="2"></circle>
+            <circle cx="14" cy="18" r="2"></circle>
+          </svg>
+        </span>
+        <span class="nav-label">Настройки</span>
+      </button>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-sep"></div>
+
+      <button class="nav-item rail-help" id="helpBtn" type="button" title="Инструкция" aria-label="Открыть инструкцию">
+        ?
+      </button>
+    </aside>
+
+    <div class="workspace-main">
+      <section class="panel active" id="panel-queue" aria-labelledby="queueTitle">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title-row">
+                <h1 id="queueTitle">Очередь и префлайт</h1>
+                <button class="help-dot" type="button" data-help="help-queue" title="Как работает префлайт" aria-label="Справка по префлайту">?</button>
+              </div>
+              <p class="panel-sub">Маршруты последнего прогона — проверьте их перед переносом в Nextcloud.</p>
+            </div>
+            <div class="panel-actions">
+              <span class="freshness" id="queueFreshness">Нет данных</span>
+              <button class="btn" id="scanBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.6-3.6"></path>
+                  <path d="M8 11h6"></path>
+                </svg>
+                Сканировать
+              </button>
+              <button class="btn btn-primary" id="runBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 4.5v15l12-7.5-12-7.5Z"></path>
+                </svg>
+                <span id="runBtnText">Разобрать файлы</span>
+              </button>
+              <button class="btn btn-excel-icon" id="exportQueueBtn" type="button" title="Выгрузить очередь в CSV (Excel)" aria-label="Выгрузить очередь в CSV">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"></path>
+                  <path d="M14 3v6h6"></path>
+                  <path d="m9 13 6 5M15 13l-6 5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="queueKpis" role="group" aria-label="Фильтр очереди по статусу">
+            <button class="kpi total active" type="button" data-filter="all" aria-pressed="true">
+              <span class="kpi-label">Всего</span>
+              <span class="kpi-value" id="kpiAll">0</span>
+            </button>
+            <button class="kpi ok" type="button" data-filter="ready" aria-pressed="false">
+              <span class="kpi-label">Готовы к переносу</span>
+              <span class="kpi-value" id="kpiReady">0</span>
+            </button>
+            <button class="kpi warn" type="button" data-filter="review" aria-pressed="false">
+              <span class="kpi-label">Требуют проверки</span>
+              <span class="kpi-value" id="kpiReview">0</span>
+            </button>
+            <button class="kpi err" type="button" data-filter="errors" aria-pressed="false">
+              <span class="kpi-label">Ошибки</span>
+              <span class="kpi-value" id="kpiErrors">0</span>
+            </button>
+            <button class="kpi accent" type="button" data-filter="done" aria-pressed="false">
+              <span class="kpi-label">Обработано</span>
+              <span class="kpi-value" id="kpiDone">0</span>
+            </button>
+          </div>
+
+          <div class="queue-toolbar">
+            <span class="toolbar-meta" id="queueMeta">Показано 0 из 0</span>
+            <span class="toolbar-spacer"></span>
+            <label class="switch" title="Тестовый режим: файлы не перемещаются">
+              <input type="checkbox" id="dryRun" checked>
+              <span>Тестовый режим</span>
+            </label>
+            <span class="switch-hint" id="modeHint">файлы не перемещаются</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="queue-table">
+              <colgroup>
+                <col style="width: 27%">
+                <col style="width: 14%">
+                <col style="width: 25%">
+                <col style="width: 12%">
+                <col class="col-details" style="width: 16%">
+                <col style="width: 6%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Файл</th>
+                  <th>Куст / скважина</th>
+                  <th>Назначение</th>
+                  <th>Статус</th>
+                  <th class="col-details">Детали</th>
+                  <th>Действие</th>
+                </tr>
+              </thead>
+              <tbody id="queueBody"></tbody>
+            </table>
+          </div>
+
+          <div class="panel-foot">
+            <span class="meta" id="queueFootMeta">Файлы: .pdf · .xlsx · .xlsm · .msg</span>
+            <span class="meta">Проверка маршрутов: MD5 · правила rules.json</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-journal" aria-labelledby="journalTitle">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title-row">
+                <h1 id="journalTitle">Журнал операций</h1>
+                <button class="help-dot" type="button" data-help="help-journal" title="Как читать журнал" aria-label="Справка по журналу">?</button>
+              </div>
+              <p class="panel-sub">Все действия сессии: запуски, сканирование, импорт и ошибки.</p>
+            </div>
+            <div class="panel-actions">
+              <span class="freshness" id="journalFreshness">Журнал пуст</span>
+              <button class="btn" id="copyLogBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="12" rx="2"></rect>
+                  <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"></path>
+                </svg>
+                <span id="copyLogLabel">Копировать</span>
+              </button>
+              <button class="btn" id="clearBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"></path>
+                </svg>
+                Очистить
+              </button>
+              <button class="btn btn-excel-icon" id="exportJournalBtn" type="button" title="Выгрузить журнал в CSV (Excel)" aria-label="Выгрузить журнал в CSV">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"></path>
+                  <path d="M14 3v6h6"></path>
+                  <path d="m9 13 6 5M15 13l-6 5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="queue-toolbar">
+            <span class="toolbar-meta" id="journalMeta">Показано 0 из 0</span>
+            <span class="toolbar-spacer"></span>
+            <span class="switch-hint">Поиск в шапке фильтрует журнал</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="journal-table">
+              <colgroup>
+                <col style="width: 17%">
+                <col style="width: 12%">
+                <col style="width: 71%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Время</th>
+                  <th>Статус</th>
+                  <th>Событие</th>
+                </tr>
+              </thead>
+              <tbody id="journalBody"></tbody>
+            </table>
+          </div>
+
+          <div class="panel-foot">
+            <span class="meta" id="journalFootMeta">Копирование и выгрузка доступны в шапке</span>
+            <span class="meta">Формат дат: ДД.ММ.ГГГГ ЧЧ:ММ</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-settings" aria-labelledby="settingsTitle">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title-row">
+                <h1 id="settingsTitle">Правила и настройки</h1>
+                <button class="help-dot" type="button" data-help="help-settings" title="Как настроить маршруты" aria-label="Справка по настройкам">?</button>
+              </div>
+              <p class="panel-sub">Каталоги, активные кусты и источник писем Outlook.</p>
+            </div>
+            <div class="panel-actions">
+              <span class="freshness" id="settingsFreshness">Нет данных</span>
+              <button class="btn" id="reloadBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 11a8 8 0 1 0-2.3 6.3"></path>
+                  <path d="M20 4v7h-7"></path>
+                </svg>
+                Перечитать rules.json
+              </button>
+              <button class="btn btn-primary" id="scanSettingsBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.6-3.6"></path>
+                  <path d="M8 11h6"></path>
+                </svg>
+                Сканировать скважины
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-body">
+            <div class="settings-grid">
+              <label class="field span-2">
+                <span>Базовый каталог скважин</span>
+                <input type="text" id="baseRoot" placeholder="C:\...\NEXTCLOUD" spellcheck="false">
+              </label>
+
+              <label class="field">
+                <span>Входящая папка</span>
+                <div class="input-row">
+                  <input type="text" id="incomingDir" placeholder="C:\...\Входящие" spellcheck="false">
+                  <button class="btn" id="browseBtn" type="button">Обзор…</button>
+                </div>
+              </label>
+
+              <label class="field">
+                <span>Активные кусты (через запятую)</span>
+                <div class="input-row">
+                  <input type="text" id="activePads" placeholder="например: 101, 102, 103" spellcheck="false">
+                  <button class="btn" id="padsBtn" type="button">Сохранить</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="chips-row">
+              <span class="info-chip">Скважины <b id="chipWells">0</b></span>
+              <span class="info-chip">Кусты <b id="chipPads">0</b></span>
+              <span class="info-chip">Правила <b id="chipRules">0</b></span>
+              <span class="info-chip">Режим <b id="chipMode">Dry Run</b></span>
+            </div>
+
+            <details class="outlook-box">
+              <summary>Импорт из Outlook по правилам rules.json</summary>
+              <div class="outlook-body">
+                <div class="outlook-grid">
+                  <label class="field">
+                    <span>Папка Outlook</span>
+                    <input type="text" id="outlookFolder" placeholder="Входящие" spellcheck="false">
+                  </label>
+                  <label class="field">
+                    <span>Дней</span>
+                    <input type="number" id="outlookDays" min="1" max="365" step="1" value="3">
+                  </label>
+                </div>
+                <div class="outlook-actions">
+                  <label class="switch">
+                    <input type="checkbox" id="outlookUnread" checked>
+                    <span>Только непрочитанные</span>
+                  </label>
+                  <button class="btn btn-primary" id="outlookBtn" type="button">Забрать из Outlook</button>
+                </div>
+              </div>
+            </details>
+
+            <p class="settings-note">Пути применяются при сканировании или запуске. Маршруты и категории настраиваются в rules.json.</p>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
-  <div class="header-right">
-    <button class="btn help" id="helpBtn" type="button">? Инструкция</button>
-    <div class="engineer">Разработчик: Кокорин Александр</div>
-  </div>
-</header>
 
-<main>
-  <div class="layout">
-    <section>
-      <div class="card">
-        <h2 class="card-title">Каталоги</h2>
-        <label class="field">
-          <span class="field-label">Базовый каталог скважин</span>
-          <div class="row">
-            <input type="text" id="baseRoot" placeholder="C:\...\NEXTCLOUD" spellcheck="false">
-            <button class="btn accent" id="scanBtn" type="button">Скан скважин</button>
-          </div>
-        </label>
-        <label class="field">
-          <span class="field-label">Входящая папка</span>
-          <div class="row">
-            <input type="text" id="incomingDir" placeholder="C:\...\Входящие" spellcheck="false">
-            <button class="btn" id="browseBtn" type="button">Обзор...</button>
-          </div>
-        </label>
-        <details class="outlook-box">
-          <summary>Альтернативный источник: Импорт из Outlook (по правилам rules.json)</summary>
-          <div class="outlook-grid">
-            <label class="field">
-              <span class="field-label">Папка Outlook</span>
-              <input type="text" id="outlookFolder" placeholder="Входящие" spellcheck="false">
-            </label>
-            <label class="field">
-              <span class="field-label">Дней</span>
-              <input type="number" id="outlookDays" min="1" max="365" step="1" value="3">
-            </label>
-          </div>
-          <div class="outlook-actions">
-            <label class="switch">
-              <input type="checkbox" id="outlookUnread" checked>
-              <span>Только непрочитанные</span>
-            </label>
-            <button class="btn accent" id="outlookBtn" type="button">Забрать из Outlook</button>
-          </div>
-        </details>
-      </div>
+  <footer class="app-footer">
+    <span>ООО «БурСервис» · Разработчик: Кокорин Александр</span>
+    <span>Drilling Dispatcher · Nucleus Web Hub UI</span>
+  </footer>
+</div>
 
-      <div class="card">
-        <h2 class="card-title">Параметры распределения</h2>
-        <label class="field">
-          <span class="field-label">Активные кустовые площадки (через запятую)</span>
-          <div class="row">
-            <input type="text" id="activePads" placeholder="например: 101, 102, 103" spellcheck="false">
-            <button class="btn accent" id="padsBtn" type="button">Сохранить кусты</button>
-          </div>
-        </label>
-        <div class="switch-row">
-          <span class="switch">
-            <input type="checkbox" id="dryRun" checked>
-            <span>Тестовый режим (Dry Run)</span>
-          </span>
-          <span class="switch-hint">файлы не перемещаются</span>
-        </div>
-        <button class="btn" id="reloadBtn" type="button" style="width:100%;margin-top:10px;">Перечитать rules.json</button>
-        <button class="btn primary" id="runBtn" type="button">Запустить распределение</button>
-      </div>
-    </section>
-
-    <section>
-      <div class="summary">
-        <div class="metric total"><div class="metric-label">Total</div><div class="metric-value" id="mTotal">0</div></div>
-        <div class="metric moved"><div class="metric-label">Moved / Preview</div><div class="metric-value" id="mMoved">0</div></div>
-        <div class="metric skipped"><div class="metric-label">Skipped</div><div class="metric-value" id="mSkipped">0</div></div>
-        <div class="metric quarantine"><div class="metric-label">Quarantine</div><div class="metric-value" id="mQuarantine">0</div></div>
-        <div class="metric error"><div class="metric-label">Errors</div><div class="metric-value" id="mErrors">0</div></div>
-      </div>
-
-      <div class="console-card">
-        <div class="console-head">
-          <span><span class="dot"></span>Журнал операций</span>
-          <span class="console-actions">
-            <span id="wellsInfo">скважины: — · кусты: — · правила: —</span>
-            <button class="ghost-btn" id="copyLogBtn" type="button">Копировать журнал</button>
-          </span>
-        </div>
-        <div class="console" id="console">
-          <div class="empty" id="consoleEmpty">Журнал пуст. Загрузите состояние или запустите распределение.</div>
-        </div>
-        <div class="statusbar">
-          <span id="statusText">Готово</span>
-          <button class="clear" id="clearBtn" type="button">Очистить журнал</button>
-        </div>
-      </div>
-    </section>
-  </div>
-</main>
-
-<div class="modal-overlay" id="helpModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="modal-head">
       <div>
         <div class="modal-eyebrow">ООО «БурСервис»</div>
-        <h2 id="helpTitle">Инструкция по работе</h2>
+        <div class="modal-title-row">
+          <h2 id="helpTitle">Инструкция по работе</h2>
+          <button class="modal-close" id="helpClose" type="button" aria-label="Закрыть">&times;</button>
+        </div>
       </div>
-      <button class="modal-close" id="helpClose" type="button" aria-label="Закрыть">&times;</button>
     </div>
 
     <div class="modal-body">
-      <section class="help-section">
-        <h3>Назначение программы</h3>
-        <p>Программа автоматически сортирует письма Outlook (<span class="chip mono">.msg</span>, <span class="chip mono">.eml</span>) и буровую документацию по папкам скважин в Nextcloud. Маршруты раскладки определяются правилами из <span class="chip mono">rules.json</span>, а куст и скважина распознаются по имени файла.</p>
+      <section class="help-section" id="help-queue">
+        <h3>Очередь и префлайт</h3>
+        <p>После прогона файлы попадают в таблицу с распознанным кустом, скважиной и полным путём назначения. KPI-карточки над таблицей работают как фильтры: нажмите «Готовы к переносу», «Требуют проверки» или «Ошибки», чтобы отобрать нужные строки.</p>
+        <div class="help-item"><b>Проверка перед переносом.</b> Оставьте включённым «Тестовый режим», запустите «Разобрать файлы» и просмотрите маршруты. Затем снимите переключатель и повторите запуск — файлы будут перемещены.</div>
+        <div class="help-item"><b>Цветовая индикация.</b> Оранжевая полоса слева — карантин или замена, красная — ошибка. Статус строки также продублирован пилюльным бейджем.</div>
       </section>
 
-      <section class="help-section">
-        <h3>Порядок работы</h3>
+      <section class="help-section" id="help-journal">
+        <h3>Журнал операций</h3>
+        <p>Журнал фиксирует запуски, сканирование, импорт из Outlook и ошибки. Глобальный поиск в шапке фильтрует и очередь, и журнал. Кнопка «Копировать» складывает журнал в буфер обмена, зелёная кнопка Excel выгружает его в CSV.</p>
+      </section>
+
+      <section class="help-section" id="help-settings">
+        <h3>Каталоги и правила</h3>
         <ol>
-          <li>Укажите <strong>Базовый каталог скважин</strong> — папку, внутри которой лежат каталоги <span class="chip mono">Well ...</span>, и нажмите <span class="chip">Скан скважин</span>.</li>
-          <li>Укажите <strong>Входящую папку</strong> с новыми письмами и документами — удобнее всего через кнопку <span class="chip">Обзор...</span>.</li>
-          <li>При необходимости отредактируйте <strong>Активные кусты</strong> (номера через запятую) и нажмите <span class="chip">Сохранить кусты</span>.</li>
-          <li>Сначала запустите в <strong>Тестовом режиме (Dry Run)</strong> и проверьте маршруты в журнале. Затем снимите галочку и нажмите <span class="chip">Запустить распределение</span>.</li>
+          <li>Укажите <strong>базовый каталог скважин</strong> — папку с каталогами <span class="chip mono">Well ...</span> — и нажмите «Сканировать скважины».</li>
+          <li>Укажите <strong>входящую папку</strong> через «Обзор…» или вручную.</li>
+          <li>При необходимости отредактируйте <strong>активные кусты</strong> через запятую и нажмите «Сохранить».</li>
+          <li>После правок <span class="chip mono">rules.json</span> нажмите «Перечитать rules.json» — правила применятся без перезапуска.</li>
         </ol>
       </section>
 
-      <section class="help-section">
+      <section class="help-section" id="help-outlook">
         <h3>Импорт из Outlook</h3>
-        <div class="help-item">
-          <b>Необязательный источник.</b> Раскройте блок <span class="chip">Импорт из Outlook</span> возле входящей папки: программа заберёт письма, подходящие под <span class="chip mono">rules.json</span>, в виде <span class="chip mono">.msg</span> и пометит их категорией <span class="chip mono">Dispatched</span>. Письма без правила (вопросы, переписка) остаются в ящике нетронутыми.
-        </div>
+        <p>Необязательный источник. Раскройте блок в настройках: программа заберёт письма, подходящие под <span class="chip mono">rules.json</span>, сохранит их как <span class="chip mono">.msg</span> и пометит категорией <span class="chip mono">Dispatched</span>. Письма без правила остаются в ящике нетронутыми.</p>
       </section>
 
-      <section class="help-section">
+      <section class="help-section" id="help-files">
         <h3>Умная обработка файлов</h3>
-        <div class="help-item">
-          <b>Защита от дубликатов (MD5).</b> Файлы с идентичным содержимым пропускаются со статусом <span class="chip mono">SKIPPED</span> — копии не создаются.
-        </div>
-        <div class="help-item">
-          <b>Автонумерация (<span class="chip mono">1_</span>, <span class="chip mono">2_</span>...).</b> В папках <span class="chip">Tool Test</span>, <span class="chip">СИБИНТЕК</span>, <span class="chip">TFO</span> и <span class="chip">WinPul</span> письма автоматически нумеруются по порядку поступления.
-        </div>
-        <div class="help-item">
-          <b>Привязка к кусту.</b> Письма без номера скважины (например, КИУСС по кусту) направляются в последнюю активную скважину этого куста.
-        </div>
-        <div class="help-item">
-          <b>Карантин (<span class="chip mono">_UNRESOLVED</span>).</b> Нераспознанные файлы изолируются в подпапку <span class="chip mono">_UNRESOLVED</span> внутри входящей папки и не попадают в рабочие ветки.
-        </div>
+        <div class="help-item"><b>Защита от дубликатов (MD5).</b> Файлы с идентичным содержимым пропускаются со статусом <span class="chip mono">SKIPPED</span> — копии не создаются.</div>
+        <div class="help-item"><b>Автонумерация (<span class="chip mono">1_</span>, <span class="chip mono">2_</span>...).</b> В папках <span class="chip">Tool Test</span>, <span class="chip">СИБИНТЕК</span>, <span class="chip">TFO</span> и <span class="chip">WinPul</span> письма нумеруются по порядку поступления.</div>
+        <div class="help-item"><b>Привязка к кусту.</b> Письма без номера скважины (например, КИУСС по кусту) направляются в последнюю активную скважину этого куста.</div>
+        <div class="help-item"><b>Карантин (<span class="chip mono">_UNRESOLVED</span>).</b> Нераспознанные файлы изолируются в подпапку <span class="chip mono">_UNRESOLVED</span> внутри входящей папки.</div>
       </section>
     </div>
 
     <div class="modal-foot">
       <span class="modal-note">Маршруты и категории настраиваются в rules.json</span>
-      <button class="btn primary" id="helpOk" type="button">Понятно</button>
+      <button class="btn btn-primary" id="helpOk" type="button">Понятно</button>
     </div>
   </div>
 </div>
 
+<div class="modal" id="detailModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Детали файла</div>
+        <div class="modal-title-row">
+          <h2 id="detailTitle">Файл</h2>
+          <button class="modal-close" id="detailClose" type="button" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body tight">
+      <dl class="detail-grid">
+        <dt>Файл</dt>
+        <dd id="detailFile">—</dd>
+        <dt>Куст / скважина</dt>
+        <dd id="detailWell">—</dd>
+        <dt>Статус</dt>
+        <dd id="detailStatus">—</dd>
+        <dt>Назначение</dt>
+        <dd><span class="detail-path" id="detailPath">—</span></dd>
+        <dt>Сообщение</dt>
+        <dd id="detailMessage">—</dd>
+        <dt>Время</dt>
+        <dd id="detailTime">—</dd>
+      </dl>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn" id="detailCopyPath" type="button">Скопировать путь</button>
+      <button class="btn btn-primary" id="detailOk" type="button">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
   const el = (id) => document.getElementById(id);
-  const STATE = { pads: [], busy: false };
 
-  function nowTime() {
-    return new Date().toLocaleTimeString('ru-RU', { hour12: false });
+  const STATE = {
+    pads: [],
+    busy: false,
+    queue: [],
+    log: [],
+    filter: 'all',
+    search: '',
+    queueAt: null,
+    info: { wells: 0, pads: 0, rules: 0 },
+    detailPath: '',
+    seq: 0,
+  };
+
+  const STATUS_META = {
+    'MOVED': { label: 'Перенесено', tone: 'ok' },
+    'DRY-RUN': { label: 'К переносу', tone: 'ok' },
+    'QUARANTINE': { label: 'Карантин', tone: 'warn' },
+    'SKIPPED': { label: 'Пропущено', tone: 'neutral' },
+    'DELETED': { label: 'Удалено', tone: 'info' },
+    'ERROR': { label: 'Ошибка', tone: 'err' },
+    'OK': { label: 'Готово', tone: 'ok' },
+    'INFO': { label: 'Инфо', tone: 'info' },
+    'WARN': { label: 'Внимание', tone: 'warn' },
+  };
+
+  const EXT_CLASS = {
+    pdf: 'ext-pdf',
+    xlsx: 'ext-xlsx',
+    xls: 'ext-xls',
+    xlsm: 'ext-xlsx',
+    csv: 'ext-csv',
+    msg: 'ext-msg',
+    eml: 'ext-msg',
+    zip: 'ext-zip',
+    rar: 'ext-zip',
+  };
+
+  const ICON_INBOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4"></path><path d="M5 5h14l2 8v5H3v-5l2-8Z"></path></svg>';
+  const ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>';
+
+  function pad2(value) {
+    return String(value).padStart(2, '0');
   }
 
-  function setStatus(text) {
-    el('statusText').textContent = text;
+  function formatDateTime(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return pad2(date.getDate()) + '.' + pad2(date.getMonth() + 1) + '.' + date.getFullYear() +
+      ' ' + pad2(date.getHours()) + ':' + pad2(date.getMinutes());
   }
 
-  function badgeClass(status) {
-    return String(status || '').toLowerCase().replace(/_/g, '-');
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function logLine(status, body, note) {
-    const empty = el('consoleEmpty');
-    if (empty) empty.remove();
+  function statusMeta(status) {
+    const key = String(status || '').toUpperCase();
+    return STATUS_META[key] || { label: key || 'Событие', tone: 'neutral' };
+  }
 
-    const line = document.createElement('div');
-    line.className = 'line';
+  function extOf(name) {
+    const clean = String(name || '');
+    const dot = clean.lastIndexOf('.');
+    return dot > 0 ? clean.slice(dot + 1).toLowerCase() : '';
+  }
 
-    const time = document.createElement('span');
-    time.className = 'time';
-    time.textContent = nowTime();
+  function extTag(name) {
+    const ext = extOf(name);
+    const cls = EXT_CLASS[ext] || 'ext-other';
+    return '<span class="ext-tag ' + cls + '">' + escapeHtml(ext ? ext.toUpperCase() : 'FILE') + '</span>';
+  }
 
-    const badge = document.createElement('span');
-    badge.className = 'badge ' + badgeClass(status);
-    badge.textContent = status;
+  function isUnknownWell(item) {
+    const raw = String(item.wellId || '').trim();
+    return !raw || /^unknown$/i.test(raw) || /не\s*определ/i.test(raw);
+  }
 
-    const bodyEl = document.createElement('span');
-    bodyEl.className = 'body';
-    bodyEl.innerHTML = body;
-    if (note) {
-      const noteEl = document.createElement('span');
-      noteEl.className = 'note';
-      noteEl.textContent = ' ' + note;
-      bodyEl.appendChild(noteEl);
+  function isQuarantineItem(item) {
+    const status = String(item.status || '').toUpperCase();
+    if (status === 'QUARANTINE') return true;
+    const target = String(item.targetPath || '');
+    const message = String(item.message || '');
+    return /_UNRESOLVED/i.test(target) || /карантин/i.test(message);
+  }
+
+  function isDuplicateItem(item) {
+    return /дубликат|_DUPLICATES/i.test(String(item.message || '') + ' ' + String(item.targetPath || ''));
+  }
+
+  function isReplacementItem(item) {
+    return /замен/i.test(String(item.message || ''));
+  }
+
+  function queueStatusMeta(item) {
+    const meta = statusMeta(item.status);
+    const status = String(item.status || '').toUpperCase();
+    if (status === 'ERROR') return meta;
+    if (isDuplicateItem(item)) return { label: 'Дубликат', tone: 'warn' };
+    if (isQuarantineItem(item) || isUnknownWell(item)) return { label: 'Карантин', tone: 'warn' };
+    if (isReplacementItem(item) && status !== 'MOVED') return { label: 'Замена', tone: 'warn' };
+    return meta;
+  }
+
+  function wellCell(item) {
+    const raw = String(item.wellId || '').trim();
+    if (isUnknownWell(item)) {
+      return '<div class="well-pad">Куст / скважина</div><span class="badge warn">Не определена</span>';
+    }
+    let match = raw.match(/^(?:куст\s*)?(\d{1,4})\s*[-_/]\s*(\d{1,3}[A-Za-zА-Яа-я]?)$/u);
+    if (match) {
+      return '<div class="well-pad">Куст ' + escapeHtml(match[1]) + '</div>' +
+        '<div class="well-id" title="' + escapeHtml(raw) + '">' + escapeHtml(raw) + '</div>';
+    }
+    match = raw.match(/^куст\s+(\d+)/iu);
+    if (match) {
+      return '<div class="well-pad">Куст ' + escapeHtml(match[1]) + '</div>' +
+        '<div class="well-id muted">последняя скважина</div>';
+    }
+    return '<div class="well-id" title="' + escapeHtml(raw) + '">' + escapeHtml(raw) + '</div>';
+  }
+
+  function rowTone(item) {
+    const status = String(item.status || '').toUpperCase();
+    if (status === 'ERROR') return 'row-error';
+    if (isQuarantineItem(item) || isUnknownWell(item) || isDuplicateItem(item)) return 'row-warn';
+    if (isReplacementItem(item) && status !== 'MOVED') return 'row-warn';
+    return '';
+  }
+
+  function compactPath(path) {
+    const raw = String(path || '');
+    if (!raw) return '';
+    const parts = raw.split(/[\\/]+/).filter(Boolean);
+    if (parts.length <= 4) return raw;
+    return '…\\' + parts.slice(-3).join('\\');
+  }
+
+  function itemNote(item) {
+    if (item.message) return item.message;
+    if (isUnknownWell(item)) return 'Не распознана скважина в имени файла';
+    if (isQuarantineItem(item)) return 'Нет подходящего правила — файл уйдёт в карантин';
+    return '—';
+  }
+
+  function queueRow(item) {
+    const meta = queueStatusMeta(item);
+    const path = item.targetPath || '';
+    const note = itemNote(item);
+    return '<tr class="' + rowTone(item) + '" data-id="' + escapeHtml(item.id) + '">' +
+      '<td><div class="file-main">' + extTag(item.fileName) +
+        '<span class="file-label" title="' + escapeHtml(item.fileName) + '">' + escapeHtml(item.fileName) + '</span>' +
+      '</div></td>' +
+      '<td>' + wellCell(item) + '</td>' +
+      '<td><span class="path-text" title="' + escapeHtml(path) + '">' + (path ? escapeHtml(compactPath(path)) : '—') + '</span></td>' +
+      '<td><span class="badge ' + meta.tone + '">' + escapeHtml(meta.label) + '</span></td>' +
+      '<td class="cell-details"><span class="details-text" title="' + escapeHtml(note) + '">' + escapeHtml(note) + '</span></td>' +
+      '<td><button class="icon-btn" type="button" data-detail="' + escapeHtml(item.id) + '" title="Детали файла" aria-label="Детали файла">' + ICON_EYE + '</button></td>' +
+    '</tr>';
+  }
+
+  function emptyRow(colspan, title, subtitle, action) {
+    let button = '';
+    if (action === 'settings') {
+      button = '<button class="btn" type="button" data-goto="settings">Настроить каталоги</button>';
+    } else if (action === 'reset') {
+      button = '<button class="btn" type="button" data-reset>Сбросить фильтры</button>';
+    }
+    return '<tr><td colspan="' + colspan + '"><div class="empty">' +
+      '<div class="empty-icon">' + ICON_INBOX + '</div>' +
+      '<div class="empty-title">' + escapeHtml(title) + '</div>' +
+      '<div class="empty-sub">' + escapeHtml(subtitle) + '</div>' +
+      button +
+    '</div></td></tr>';
+  }
+
+  function needsReview(item) {
+    const status = String(item.status || '').toUpperCase();
+    if (status === 'ERROR') return false;
+    if (isQuarantineItem(item) || isUnknownWell(item) || isDuplicateItem(item)) return true;
+    if (isReplacementItem(item) && status !== 'MOVED') return true;
+    return status === 'SKIPPED';
+  }
+
+  function computeCounts() {
+    const counts = { all: STATE.queue.length, ready: 0, review: 0, errors: 0, done: 0 };
+    STATE.queue.forEach((item) => {
+      const status = String(item.status || '').toUpperCase();
+      if (status === 'DRY-RUN' && !needsReview(item)) counts.ready += 1;
+      if (needsReview(item)) counts.review += 1;
+      if (status === 'ERROR') counts.errors += 1;
+      if (status === 'MOVED' || status === 'DELETED') counts.done += 1;
+    });
+    return counts;
+  }
+
+  function attentionCount() {
+    return STATE.queue.filter((item) => {
+      const status = String(item.status || '').toUpperCase();
+      if (status === 'ERROR' || isQuarantineItem(item) || isUnknownWell(item) || isDuplicateItem(item)) return true;
+      return isReplacementItem(item) && status !== 'MOVED';
+    }).length;
+  }
+
+  function queueFilterMatch(item, filter) {
+    const status = String(item.status || '').toUpperCase();
+    if (filter === 'ready') return status === 'DRY-RUN' && !needsReview(item);
+    if (filter === 'review') return needsReview(item);
+    if (filter === 'errors') return status === 'ERROR';
+    if (filter === 'done') return status === 'MOVED' || status === 'DELETED';
+    return true;
+  }
+
+  function searchTokens() {
+    return STATE.search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  }
+
+  function matchesTokens(text) {
+    const hay = String(text || '').toLowerCase();
+    return searchTokens().every((token) => hay.includes(token));
+  }
+
+  function updateKpiActive() {
+    document.querySelectorAll('.kpi[data-filter]').forEach((button) => {
+      const active = button.dataset.filter === STATE.filter;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function renderKpis(counts) {
+    el('kpiAll').textContent = counts.all;
+    el('kpiReady').textContent = counts.ready;
+    el('kpiReview').textContent = counts.review;
+    el('kpiErrors').textContent = counts.errors;
+    el('kpiDone').textContent = counts.done;
+  }
+
+  function updateQueueBadge() {
+    const badge = el('queueBadge');
+    const count = attentionCount();
+    badge.hidden = count === 0;
+    badge.textContent = count > 99 ? '99+' : String(count);
+  }
+
+  function renderQueue() {
+    const counts = computeCounts();
+    const items = STATE.queue.filter((item) => queueFilterMatch(item, STATE.filter) && matchesTokens(
+      [item.fileName, item.wellId, item.targetPath, itemNote(item), queueStatusMeta(item).label].join(' ')
+    ));
+
+    updateKpiActive();
+    renderKpis(counts);
+    updateQueueBadge();
+
+    if (!STATE.queue.length) {
+      el('queueBody').innerHTML = emptyRow(6, 'Очередь пуста', 'Выберите каталоги и запустите разбор — результаты появятся здесь.', 'settings');
+    } else if (!items.length) {
+      el('queueBody').innerHTML = emptyRow(6, 'Ничего не найдено', 'Измените фильтр или поисковый запрос.', 'reset');
+    } else {
+      el('queueBody').innerHTML = items.map(queueRow).join('');
     }
 
-    line.append(time, badge, bodyEl);
-    const consoleEl = el('console');
-    consoleEl.appendChild(line);
-    consoleEl.scrollTop = consoleEl.scrollHeight;
+    el('queueMeta').textContent = 'Показано ' + items.length + ' из ' + STATE.queue.length;
+    updateTopbar();
+    syncActions();
   }
 
-  function logPlainText() {
-    const consoleEl = el('console');
-    if (!consoleEl) return '';
-    return Array.from(consoleEl.querySelectorAll('.line')).map((line) => {
-      return Array.from(line.querySelectorAll('.time, .badge, .body'))
-        .map((node) => node.textContent.replace(/\s+/g, ' ').trim())
-        .filter(Boolean)
-        .join('  ');
-    }).filter(Boolean).join('\n');
+  function logRow(entry) {
+    const meta = statusMeta(entry.status);
+    let tone = '';
+    if (String(entry.status).toUpperCase() === 'ERROR') tone = 'row-error';
+    if (String(entry.status).toUpperCase() === 'QUARANTINE') tone = 'row-warn';
+    return '<tr class="' + tone + '">' +
+      '<td class="journal-time">' + escapeHtml(formatDateTime(entry.at)) + '</td>' +
+      '<td><span class="badge ' + meta.tone + '">' + escapeHtml(meta.label) + '</span></td>' +
+      '<td><div class="journal-title">' + escapeHtml(entry.title) + '</div>' +
+        (entry.note ? '<div class="journal-note" title="' + escapeHtml(entry.note) + '">' + escapeHtml(entry.note) + '</div>' : '') +
+      '</td>' +
+    '</tr>';
   }
+
+  function renderJournal() {
+    const entries = STATE.log.filter((entry) => matchesTokens(
+      [entry.title, entry.note, entry.status, statusMeta(entry.status).label, formatDateTime(entry.at)].join(' ')
+    ));
+
+    if (!STATE.log.length) {
+      el('journalBody').innerHTML = emptyRow(3, 'Журнал пуст', 'Запустите разбор или скан — события появятся здесь.', '');
+    } else if (!entries.length) {
+      el('journalBody').innerHTML = emptyRow(3, 'Ничего не найдено', 'Измените поисковый запрос.', 'reset');
+    } else {
+      el('journalBody').innerHTML = entries.map(logRow).join('');
+    }
+
+    el('journalMeta').textContent = 'Показано ' + entries.length + ' из ' + STATE.log.length;
+    if (STATE.log.length) {
+      const last = STATE.log[STATE.log.length - 1];
+      el('journalFreshness').textContent = STATE.log.length + ' записей · ' + formatDateTime(last.at);
+      el('journalFreshness').title = 'Последняя запись: ' + formatDateTime(last.at);
+    } else {
+      el('journalFreshness').textContent = 'Журнал пуст';
+      el('journalFreshness').title = '';
+    }
+    syncActions();
+  }
+
+  function logLine(status, title, note) {
+    STATE.log.push({
+      at: new Date(),
+      status: String(status || 'INFO').toUpperCase(),
+      title: String(title == null ? '' : title),
+      note: note == null ? '' : String(note),
+    });
+    if (STATE.log.length > 600) STATE.log.splice(0, STATE.log.length - 600);
+    renderJournal();
+  }
+
+  function setDot(id, tone) {
+    const node = el(id);
+    if (node) node.className = 'dot ' + tone;
+  }
+
+  function updateTopbar() {
+    const incoming = el('incomingDir').value.trim();
+    const root = el('baseRoot').value.trim();
+    const count = STATE.queue.length;
+
+    el('incomingPillText').textContent = count ? 'Входящие · ' + count : 'Входящие';
+    setDot('incomingDot', incoming ? 'accent' : 'err');
+    el('incomingPill').title = incoming
+      ? 'Входящая папка: ' + incoming + '\nФайлов в очереди: ' + count
+      : 'Входящая папка не выбрана';
+
+    el('targetPillText').textContent = root ? 'Nextcloud · ' + STATE.info.wells + ' скв' : 'Nextcloud';
+    setDot('targetDot', !root ? 'err' : (STATE.info.wells > 0 ? 'ok' : 'warn'));
+    el('targetPill').title = root
+      ? 'Целевой каталог: ' + root + '\nСкважин: ' + STATE.info.wells + ' · Кустов: ' + STATE.info.pads
+      : 'Базовый каталог не задан';
+
+    const dryRun = el('dryRun').checked;
+    el('modePillText').textContent = dryRun ? 'Dry Run' : 'Боевой';
+    setDot('modeDot', dryRun ? 'warn' : 'ok');
+    el('modePill').title = dryRun
+      ? 'Тестовый режим: файлы не перемещаются'
+      : 'Боевой режим: файлы будут перемещены в Nextcloud';
+    el('chipMode').textContent = dryRun ? 'Dry Run' : 'Боевой';
+    el('modeHint').textContent = dryRun ? 'файлы не перемещаются' : 'файлы будут перемещены';
+    el('runBtnText').textContent = dryRun ? 'Тестовый прогон' : 'Разобрать файлы';
+    el('runBtn').title = dryRun ? 'Проверить маршруты без перемещения файлов' : 'Переместить файлы по маршрутам Nextcloud';
+  }
+
+  function updateInfo() {
+    el('chipWells').textContent = STATE.info.wells;
+    el('chipPads').textContent = STATE.info.pads;
+    el('chipRules').textContent = STATE.info.rules;
+    updateTopbar();
+  }
+
+  function setFreshness(id, date) {
+    const node = el(id);
+    if (!node) return;
+    const text = 'Обновлено ' + formatDateTime(date);
+    node.textContent = text;
+    node.title = text;
+  }
+
+  function syncActions() {
+    const disable = (id, flag) => {
+      const button = el(id);
+      if (button) button.disabled = Boolean(flag || STATE.busy);
+    };
+    ['runBtn', 'scanBtn', 'scanSettingsBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'outlookBtn'].forEach((id) => disable(id, false));
+    disable('exportQueueBtn', STATE.queue.length === 0);
+    disable('exportJournalBtn', STATE.log.length === 0);
+    disable('copyLogBtn', STATE.log.length === 0);
+    disable('clearBtn', STATE.log.length === 0);
+  }
+
+  function setBusy(busy) {
+    STATE.busy = busy;
+    document.body.classList.toggle('is-busy', busy);
+    syncActions();
+  }
+
+  function setActiveView(view) {
+    document.querySelectorAll('.nav-item[data-view]').forEach((button) => {
+      const active = button.dataset.view === view;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === 'panel-' + view);
+    });
+  }
+
+  function setSearch(value) {
+    STATE.search = value || '';
+    const input = el('globalSearch');
+    if (input.value !== STATE.search) input.value = STATE.search;
+    el('searchClear').hidden = !STATE.search;
+    renderQueue();
+    renderJournal();
+  }
+
+  /* ------------------------------------------------------------------ theme */
+
+  function setTheme(theme) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('bs-theme', next); } catch (err) { /* storage may be disabled */ }
+    el('themeLight').classList.toggle('active', next === 'light');
+    el('themeDark').classList.toggle('active', next === 'dark');
+    el('themeLight').setAttribute('aria-pressed', next === 'light' ? 'true' : 'false');
+    el('themeDark').setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
+  }
+
+  /* ------------------------------------------------------------------ toast */
+
+  let toastTimer = null;
+
+  function showToast(text, tone, duration) {
+    const node = el('toast');
+    node.textContent = text;
+    node.className = 'toast ' + (tone || 'ok') + ' show';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      node.classList.remove('show');
+      toastTimer = null;
+    }, duration || 3400);
+  }
+
+  /* ------------------------------------------------------------- modals */
+
+  let helpTrigger = null;
+  let detailTrigger = null;
+
+  function modalOpen() {
+    return !el('helpModal').hidden || !el('detailModal').hidden;
+  }
+
+  function openHelp(anchorId) {
+    helpTrigger = document.activeElement;
+    el('helpModal').hidden = false;
+    document.body.classList.add('modal-open');
+    el('helpClose').focus({ preventScroll: true });
+    if (anchorId) {
+      const section = el(anchorId);
+      if (section) {
+        requestAnimationFrame(() => section.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      }
+    }
+  }
+
+  function closeHelp() {
+    el('helpModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    if (helpTrigger && typeof helpTrigger.focus === 'function') helpTrigger.focus({ preventScroll: true });
+    helpTrigger = null;
+  }
+
+  function openDetail(id) {
+    const item = STATE.queue.find((row) => row.id === id);
+    if (!item) return;
+    const meta = queueStatusMeta(item);
+    detailTrigger = document.activeElement;
+
+    el('detailTitle').textContent = item.fileName;
+    el('detailFile').textContent = item.fileName;
+    el('detailWell').textContent = isUnknownWell(item) ? 'Не определена' : item.wellId;
+    el('detailStatus').innerHTML = '<span class="badge ' + meta.tone + '">' + escapeHtml(meta.label) + '</span>';
+    el('detailPath').textContent = item.targetPath || 'Не определён';
+    el('detailMessage').textContent = itemNote(item);
+    el('detailTime').textContent = formatDateTime(item.at);
+    STATE.detailPath = item.targetPath || '';
+    el('detailCopyPath').disabled = !STATE.detailPath;
+
+    el('detailModal').hidden = false;
+    document.body.classList.add('modal-open');
+    el('detailClose').focus({ preventScroll: true });
+  }
+
+  function closeDetail() {
+    el('detailModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    if (detailTrigger && typeof detailTrigger.focus === 'function') detailTrigger.focus({ preventScroll: true });
+    detailTrigger = null;
+  }
+
+  /* --------------------------------------------------------------- clipboard */
 
   function fallbackCopy(text) {
     const area = document.createElement('textarea');
@@ -513,11 +2225,7 @@
     area.select();
     area.setSelectionRange(0, text.length);
     let copied = false;
-    try {
-      copied = document.execCommand('copy');
-    } catch (err) {
-      copied = false;
-    }
+    try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
     area.remove();
     return copied;
   }
@@ -528,43 +2236,95 @@
         await navigator.clipboard.writeText(text);
         return true;
       } catch (err) {
-        // Fall back to execCommand for WebView / non-secure origins.
+        // WebView may reject the async clipboard; use execCommand below.
       }
     }
     return fallbackCopy(text);
   }
 
-  const copyLogDefaultLabel = 'Копировать журнал';
-  let copyLogResetTimer = null;
+  let copyTimer = null;
 
-  function flashCopyButton(label) {
-    const btn = el('copyLogBtn');
-    if (!btn) return;
-    if (copyLogResetTimer) clearTimeout(copyLogResetTimer);
-    btn.textContent = label;
-    btn.classList.toggle('copied', label === 'Скопировано ✓');
-    copyLogResetTimer = setTimeout(() => {
-      btn.textContent = copyLogDefaultLabel;
-      btn.classList.remove('copied');
-      copyLogResetTimer = null;
-    }, 1500);
+  function flashCopy(label, ok) {
+    const button = el('copyLogBtn');
+    const labelNode = el('copyLogLabel');
+    if (!button || !labelNode) return;
+    if (copyTimer) clearTimeout(copyTimer);
+    labelNode.textContent = label;
+    button.classList.toggle('copied', Boolean(ok));
+    copyTimer = setTimeout(() => {
+      labelNode.textContent = 'Копировать';
+      button.classList.remove('copied');
+      copyTimer = null;
+    }, 1600);
   }
 
   async function copyLog() {
-    const text = logPlainText();
-    if (!text) {
-      flashCopyButton('Журнал пуст');
+    if (!STATE.log.length) {
+      showToast('Журнал пуст', 'warn');
       return;
     }
+    const text = STATE.log.map((entry) => {
+      return formatDateTime(entry.at) + '  ' + statusMeta(entry.status).label + '  ' + entry.title +
+        (entry.note ? '  ' + entry.note : '');
+    }).join('\n');
     const copied = await copyToClipboard(text);
-    flashCopyButton(copied ? 'Скопировано ✓' : 'Не удалось скопировать');
+    flashCopy(copied ? 'Скопировано ✓' : 'Не удалось', copied);
+    showToast(copied ? 'Журнал скопирован в буфер обмена' : 'Не удалось скопировать журнал', copied ? 'ok' : 'error');
   }
 
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  /* ---------------------------------------------------------------- export */
+
+  function csvCell(value) {
+    return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
   }
+
+  function fileStamp() {
+    const date = new Date();
+    return date.getFullYear() + pad2(date.getMonth() + 1) + pad2(date.getDate()) +
+      '_' + pad2(date.getHours()) + pad2(date.getMinutes());
+  }
+
+  function downloadCsv(rows, name) {
+    const body = rows.map((row) => row.map(csvCell).join(';')).join('\r\n');
+    const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function exportCsv(kind) {
+    if (kind === 'queue') {
+      if (!STATE.queue.length) {
+        showToast('Нет данных для выгрузки', 'warn');
+        return;
+      }
+      const rows = [['Файл', 'Куст / скважина', 'Назначение', 'Статус', 'Сообщение', 'Время']];
+      STATE.queue.forEach((item) => {
+        rows.push([item.fileName, item.wellId, item.targetPath, queueStatusMeta(item).label, itemNote(item), formatDateTime(item.at)]);
+      });
+      downloadCsv(rows, 'queue_' + fileStamp() + '.csv');
+      showToast('Очередь выгружена в CSV', 'ok');
+      return;
+    }
+
+    if (!STATE.log.length) {
+      showToast('Нет данных для выгрузки', 'warn');
+      return;
+    }
+    const rows = [['Время', 'Статус', 'Событие', 'Детали']];
+    STATE.log.forEach((entry) => {
+      rows.push([formatDateTime(entry.at), statusMeta(entry.status).label, entry.title, entry.note]);
+    });
+    downloadCsv(rows, 'journal_' + fileStamp() + '.csv');
+    showToast('Журнал выгружен в CSV', 'ok');
+  }
+
+  /* -------------------------------------------------------------------- API */
 
   async function api(path, body, method) {
     const options = { method: method || (body === undefined ? 'GET' : 'POST'), headers: {} };
@@ -572,66 +2332,49 @@
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
-    const res = await fetch(path, options);
-    const text = await res.text();
+    const response = await fetch(path, options);
+    const text = await response.text();
     let data = null;
     if (text) {
-      try { data = JSON.parse(text); } catch (_) { data = { raw: text }; }
+      try { data = JSON.parse(text); } catch (err) { data = { raw: text }; }
     }
-    if (!res.ok) {
-      throw new Error((data && data.error) || ('HTTP ' + res.status));
+    if (!response.ok) {
+      throw new Error((data && data.error) || ('HTTP ' + response.status));
     }
     return data;
-  }
-
-  function setBusy(busy, label) {
-    STATE.busy = busy;
-    ['scanBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'runBtn', 'outlookBtn'].forEach((id) => {
-      el(id).disabled = busy;
-    });
-    if (busy) setStatus(label || 'Выполняется...');
-  }
-
-  function updateCounters(results) {
-    const counters = { total: 0, moved: 0, skipped: 0, quarantine: 0, errors: 0 };
-    (results || []).forEach((r) => {
-      counters.total += 1;
-      const s = String(r.Status || '').toUpperCase();
-      if (s === 'MOVED' || s === 'DRY-RUN') counters.moved += 1;
-      else if (s === 'SKIPPED') counters.skipped += 1;
-      else if (s === 'QUARANTINE') counters.quarantine += 1;
-      else if (s === 'ERROR') counters.errors += 1;
-    });
-    el('mTotal').textContent = counters.total;
-    el('mMoved').textContent = counters.moved;
-    el('mSkipped').textContent = counters.skipped;
-    el('mQuarantine').textContent = counters.quarantine;
-    el('mErrors').textContent = counters.errors;
-  }
-
-  function updateInfo(state) {
-    el('wellsInfo').textContent = 'скважины: ' + (state.wells_count || 0) +
-      ' · кусты: ' + (state.pads_count || 0) +
-      ' · правила: ' + (state.rules_count || 0);
   }
 
   function applyState(state) {
     if (!state) return;
     if (state.settings) {
       el('baseRoot').value = state.settings.base_wells_root || '';
-      el('incomingDir').value = state.settings.last_incoming_dir || '';
-      el('outlookFolder').value = state.settings.outlook_folder || '';
-      el('outlookDays').value = state.settings.outlook_days_back || 3;
+      // A scan response does not carry the incoming folder; keep whatever the
+      // operator already typed instead of wiping the field.
+      if (!el('incomingDir').value.trim()) {
+        el('incomingDir').value = state.settings.last_incoming_dir || '';
+      }
+      if (!el('outlookFolder').value.trim()) {
+        el('outlookFolder').value = state.settings.outlook_folder || '';
+      }
+      el('outlookDays').value = state.settings.outlook_days_back || el('outlookDays').value || 3;
     }
     STATE.pads = state.active_pads || [];
     el('activePads').value = STATE.pads.join(', ');
-    updateInfo(state);
+    STATE.info = {
+      wells: Number(state.wells_count) || 0,
+      pads: Number(state.pads_count) || 0,
+      rules: Number(state.rules_count) || 0,
+    };
+    updateInfo();
+    setFreshness('settingsFreshness', new Date());
   }
 
-  function resultBody(r) {
-    const target = r.TargetPath ? ' <span class="path">→ ' + escapeHtml(r.TargetPath) + '</span>' : '';
-    return '<span class="file">' + escapeHtml(r.FileName) + '</span>' +
-      (r.WellID ? ' <span class="path">[' + escapeHtml(r.WellID) + ']</span>' : '') + target;
+  function resultNote(result) {
+    const parts = [];
+    if (result.WellID) parts.push('[' + result.WellID + ']');
+    if (result.TargetPath) parts.push('→ ' + result.TargetPath);
+    if (result.Message) parts.push(result.Message);
+    return parts.join(' · ');
   }
 
   async function loadState(silent) {
@@ -639,26 +2382,32 @@
       const state = await api('/api/state');
       applyState(state);
       if (!silent) {
-        logLine('INFO', 'Состояние загружено', 'скважин: ' + (state.wells_count || 0) + ', правил: ' + (state.rules_count || 0));
-        setStatus('Готово');
+        logLine('INFO', 'Состояние загружено', 'скважин: ' + (state.wells_count || 0) + ' · правил: ' + (state.rules_count || 0));
       }
     } catch (err) {
       logLine('ERROR', 'Не удалось загрузить состояние', err.message);
-      setStatus('Ошибка загрузки состояния');
+      showToast('Не удалось загрузить состояние: ' + err.message, 'error', 5200);
     }
   }
 
   async function scanWells() {
     if (STATE.busy) return;
-    setBusy(true, 'Сканирование скважин...');
+    const root = el('baseRoot').value.trim();
+    if (!root) {
+      showToast('Укажите базовый каталог скважин', 'warn');
+      setActiveView('settings');
+      el('baseRoot').focus();
+      return;
+    }
+    setBusy(true);
     try {
-      const state = await api('/api/scan', { base_wells_root: el('baseRoot').value.trim() });
+      const state = await api('/api/scan', { base_wells_root: root });
       applyState(state);
-      logLine('MOVED', 'Скан завершён', 'скважин: ' + (state.wells_count || 0) + ', кустов: ' + (state.pads_count || 0));
-      setStatus('Скан скважин завершён');
+      logLine('OK', 'Скан скважин завершён', 'скважин: ' + (state.wells_count || 0) + ' · кустов: ' + (state.pads_count || 0));
+      showToast('Найдено скважин: ' + (state.wells_count || 0) + ' · кустов: ' + (state.pads_count || 0), 'ok');
     } catch (err) {
       logLine('ERROR', 'Ошибка сканирования', err.message);
-      setStatus('Ошибка сканирования');
+      showToast('Ошибка сканирования: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
@@ -666,19 +2415,21 @@
 
   async function browseFolder() {
     if (STATE.busy) return;
-    setBusy(true, 'Открытие проводника...');
+    setBusy(true);
     try {
-      const res = await api('/api/browse', {});
-      if (res && res.path) {
-        el('incomingDir').value = res.path;
-        logLine('INFO', 'Выбрана входящая папка', res.path);
+      const result = await api('/api/browse', {});
+      if (result && result.path) {
+        el('incomingDir').value = result.path;
+        logLine('OK', 'Выбрана входящая папка', result.path);
+        showToast('Входящая папка выбрана', 'ok');
+        updateTopbar();
       } else {
         logLine('SKIPPED', 'Выбор папки отменён');
+        showToast('Выбор папки отменён', 'warn');
       }
-      setStatus('Готово');
     } catch (err) {
       logLine('ERROR', 'Не удалось открыть проводник', err.message);
-      setStatus('Ошибка выбора папки');
+      showToast('Не удалось открыть проводник: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
@@ -686,17 +2437,17 @@
 
   async function savePads() {
     if (STATE.busy) return;
-    const pads = el('activePads').value.split(',').map((p) => p.trim()).filter(Boolean);
-    setBusy(true, 'Сохранение кустов...');
+    const pads = el('activePads').value.split(',').map((value) => value.trim()).filter(Boolean);
+    setBusy(true);
     try {
-      const res = await api('/api/pads', { active_pads: pads });
-      STATE.pads = res.active_pads || [];
+      const result = await api('/api/pads', { active_pads: pads });
+      STATE.pads = result.active_pads || [];
       el('activePads').value = STATE.pads.join(', ');
-      logLine('MOVED', 'Список кустов сохранён', STATE.pads.join(', ') || 'список пуст');
-      setStatus('Кусты сохранены');
+      logLine('OK', 'Список кустов сохранён', STATE.pads.join(', ') || 'список пуст');
+      showToast('Кусты сохранены: ' + STATE.pads.length, 'ok');
     } catch (err) {
       logLine('ERROR', 'Ошибка сохранения кустов', err.message);
-      setStatus('Ошибка сохранения');
+      showToast('Ошибка сохранения кустов: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
@@ -704,16 +2455,16 @@
 
   async function reloadRules() {
     if (STATE.busy) return;
-    setBusy(true, 'Перечитывание rules.json...');
+    setBusy(true);
     try {
-      const res = await api('/api/reload', {});
-      logLine('INFO', 'rules.json перечитан', 'правил: ' + (res.rules_count || 0) + ', кустов: ' + (res.active_pads || []).length);
+      const result = await api('/api/reload', {});
+      logLine('OK', 'rules.json перечитан', 'правил: ' + (result.rules_count || 0) + ' · кустов: ' + ((result.active_pads || []).length));
       const state = await api('/api/state');
       applyState(state);
-      setStatus('Правила обновлены');
+      showToast('Правила обновлены: ' + (result.rules_count || 0), 'ok');
     } catch (err) {
       logLine('ERROR', 'Ошибка чтения rules.json', err.message);
-      setStatus('Ошибка чтения правил');
+      showToast('Ошибка чтения правил: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
@@ -721,27 +2472,69 @@
 
   async function runDispatch() {
     if (STATE.busy) return;
+    const incoming = el('incomingDir').value.trim();
+    if (!incoming) {
+      showToast('Укажите входящую папку', 'warn');
+      setActiveView('settings');
+      el('incomingDir').focus();
+      return;
+    }
     const dryRun = el('dryRun').checked;
-    setBusy(true, dryRun ? 'Тестовый прогон...' : 'Распределение файлов...');
+    setBusy(true);
     const started = Date.now();
     try {
       const results = await api('/api/run', {
         base_wells_root: el('baseRoot').value.trim(),
-        incoming_dir: el('incomingDir').value.trim(),
+        incoming_dir: incoming,
         dry_run: dryRun,
       });
       const list = Array.isArray(results) ? results : [];
+      const at = new Date();
+      STATE.queue = list.map((result) => ({
+        id: 'q' + at.getTime() + '_' + (STATE.seq++),
+        fileName: result.FileName || 'Без имени',
+        wellId: result.WellID || '',
+        targetPath: result.TargetPath || '',
+        status: String(result.Status || '').toUpperCase(),
+        message: result.Message || '',
+        at,
+      }));
+      STATE.queueAt = at;
+      await loadState(true);
+
       if (!list.length) {
-        logLine('SKIPPED', 'Файлы для обработки не найдены');
+        logLine('SKIPPED', 'Файлы для обработки не найдены', incoming);
       }
-      list.forEach((r) => logLine(r.Status, resultBody(r), r.Message));
-      updateCounters(list);
+      STATE.queue.forEach((item) => {
+        let status = item.status;
+        if (isUnknownWell(item) || isQuarantineItem(item)) status = 'QUARANTINE';
+        else if (isDuplicateItem(item)) status = 'SKIPPED';
+        else if (isReplacementItem(item) && status === 'DRY-RUN') status = 'WARN';
+        const parts = [];
+        if (item.wellId) parts.push('[' + item.wellId + ']');
+        if (item.targetPath) parts.push('→ ' + item.targetPath);
+        if (item.message) parts.push(item.message);
+        logLine(status, item.fileName, parts.join(' · ') || itemNote(item));
+      });
+
+      renderQueue();
+      setFreshness('queueFreshness', at);
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
-      logLine('INFO', 'Прогон завершён' + (dryRun ? ' (тестовый режим)' : ''), 'файлов: ' + list.length + ' · ' + seconds + ' с');
-      setStatus('Готово · обработано: ' + list.length);
+      logLine('INFO', dryRun ? 'Тестовый прогон завершён' : 'Распределение завершено', 'файлов: ' + list.length + ' · ' + seconds + ' с');
+
+      if (!list.length) {
+        showToast('Файлы для обработки не найдены', 'warn');
+      } else {
+        const errors = list.filter((result) => String(result.Status || '').toUpperCase() === 'ERROR').length;
+        if (errors) {
+          showToast((dryRun ? 'Тестовый прогон' : 'Разбор') + ': ' + list.length + ' файлов · ошибок: ' + errors, 'warn', 5000);
+        } else {
+          showToast((dryRun ? 'Тестовый прогон' : 'Разбор') + ' завершён: ' + list.length + ' файлов', 'ok');
+        }
+      }
     } catch (err) {
       logLine('ERROR', 'Ошибка распределения', err.message);
-      setStatus('Ошибка распределения');
+      showToast('Ошибка распределения: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
@@ -749,76 +2542,183 @@
 
   async function fetchOutlook() {
     if (STATE.busy) return;
-    const incomingDir = el('incomingDir').value.trim();
-    if (!incomingDir) {
+    const incoming = el('incomingDir').value.trim();
+    if (!incoming) {
       logLine('ERROR', 'Сначала укажите входящую папку');
-      setStatus('Не указана входящая папка');
+      showToast('Сначала укажите входящую папку', 'warn');
+      setActiveView('settings');
+      el('incomingDir').focus();
       return;
     }
     const daysBack = Number(el('outlookDays').value) || 3;
-    setBusy(true, 'Импорт из Outlook...');
+    setBusy(true);
     try {
       const results = await api('/api/outlook/fetch', {
         outlook_folder: el('outlookFolder').value.trim(),
         days_back: daysBack,
         only_unread: el('outlookUnread').checked,
-        incoming_dir: incomingDir,
+        incoming_dir: incoming,
       });
       const list = Array.isArray(results) ? results : [];
       if (!list.length) {
         logLine('SKIPPED', 'Подходящих писем в Outlook не найдено', 'папка: ' + (el('outlookFolder').value.trim() || 'Входящие'));
       }
-      list.forEach((r) => logLine(r.Status, resultBody(r), r.Message));
-      const imported = list.filter((r) => String(r.Status).toUpperCase() === 'MOVED').length;
+      list.forEach((result) => {
+        logLine(result.Status, result.FileName || 'Письмо', resultNote(result));
+      });
+      const imported = list.filter((result) => String(result.Status || '').toUpperCase() === 'MOVED').length;
       logLine('INFO', 'Импорт из Outlook завершён', 'сохранено: ' + imported + ' из ' + list.length);
-      setStatus('Outlook · импортировано: ' + imported);
+      showToast('Outlook: импортировано ' + imported + ' из ' + list.length, imported ? 'ok' : 'warn');
     } catch (err) {
       logLine('ERROR', 'Ошибка импорта из Outlook', err.message);
-      setStatus('Ошибка импорта из Outlook');
+      showToast('Ошибка импорта из Outlook: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
   }
 
+  /* ---------------------------------------------------------------- events */
+
+  document.querySelectorAll('.nav-item[data-view]').forEach((button) => {
+    button.addEventListener('click', () => setActiveView(button.dataset.view));
+  });
+
+  el('themeLight').addEventListener('click', () => setTheme('light'));
+  el('themeDark').addEventListener('click', () => setTheme('dark'));
+
+  el('globalSearch').addEventListener('input', (event) => {
+    STATE.search = event.target.value;
+    el('searchClear').hidden = !STATE.search;
+    renderQueue();
+    renderJournal();
+  });
+
+  el('searchClear').addEventListener('click', () => {
+    setSearch('');
+    el('globalSearch').focus();
+  });
+
+  el('queueKpis').addEventListener('click', (event) => {
+    const button = event.target.closest('.kpi[data-filter]');
+    if (!button) return;
+    STATE.filter = button.dataset.filter;
+    renderQueue();
+  });
+
+  el('queueBody').addEventListener('click', (event) => {
+    const detail = event.target.closest('[data-detail]');
+    if (detail) {
+      openDetail(detail.dataset.detail);
+      return;
+    }
+    const goto = event.target.closest('[data-goto]');
+    if (goto) {
+      setActiveView(goto.dataset.goto);
+      return;
+    }
+    if (event.target.closest('[data-reset]')) {
+      STATE.filter = 'all';
+      setSearch('');
+      renderQueue();
+    }
+  });
+
+  el('journalBody').addEventListener('click', (event) => {
+    if (event.target.closest('[data-reset]')) {
+      STATE.filter = 'all';
+      setSearch('');
+      renderQueue();
+      renderJournal();
+    }
+  });
+
+  el('dryRun').addEventListener('change', updateTopbar);
+  el('baseRoot').addEventListener('input', updateTopbar);
+  el('incomingDir').addEventListener('input', updateTopbar);
+
+  el('runBtn').addEventListener('click', runDispatch);
   el('scanBtn').addEventListener('click', scanWells);
+  el('scanSettingsBtn').addEventListener('click', scanWells);
   el('browseBtn').addEventListener('click', browseFolder);
-  el('outlookBtn').addEventListener('click', fetchOutlook);
   el('padsBtn').addEventListener('click', savePads);
   el('reloadBtn').addEventListener('click', reloadRules);
-  el('runBtn').addEventListener('click', runDispatch);
-  el('clearBtn').addEventListener('click', () => {
-    el('console').innerHTML = '<div class="empty" id="consoleEmpty">Журнал очищен.</div>';
-    updateCounters([]);
-    setStatus('Готово');
-  });
+  el('outlookBtn').addEventListener('click', fetchOutlook);
+
+  el('exportQueueBtn').addEventListener('click', () => exportCsv('queue'));
+  el('exportJournalBtn').addEventListener('click', () => exportCsv('journal'));
   el('copyLogBtn').addEventListener('click', copyLog);
 
-  const helpModal = el('helpModal');
-  function openHelp() {
-    helpModal.hidden = false;
-    document.body.classList.add('modal-open');
-    el('helpOk').focus();
-  }
-  function closeHelp() {
-    helpModal.hidden = true;
-    document.body.classList.remove('modal-open');
-    el('helpBtn').focus();
-  }
-  el('helpBtn').addEventListener('click', openHelp);
-  el('helpClose').addEventListener('click', closeHelp);
-  el('helpOk').addEventListener('click', closeHelp);
-  helpModal.addEventListener('click', (event) => {
-    if (event.target === helpModal) closeHelp();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !helpModal.hidden) closeHelp();
+  el('clearBtn').addEventListener('click', () => {
+    STATE.log = [];
+    renderJournal();
+    showToast('Журнал очищен', 'ok');
   });
 
-  window.addEventListener('DOMContentLoaded', () => loadState(false));
+  document.querySelectorAll('.help-dot[data-help]').forEach((button) => {
+    button.addEventListener('click', () => openHelp(button.dataset.help));
+  });
+  el('helpBtn').addEventListener('click', () => openHelp('help-queue'));
+  el('helpClose').addEventListener('click', closeHelp);
+  el('helpOk').addEventListener('click', closeHelp);
+  el('helpModal').addEventListener('click', (event) => {
+    if (event.target === el('helpModal')) closeHelp();
+  });
+
+  el('detailClose').addEventListener('click', closeDetail);
+  el('detailOk').addEventListener('click', closeDetail);
+  el('detailModal').addEventListener('click', (event) => {
+    if (event.target === el('detailModal')) closeDetail();
+  });
+  el('detailCopyPath').addEventListener('click', async () => {
+    if (!STATE.detailPath) return;
+    const copied = await copyToClipboard(STATE.detailPath);
+    showToast(copied ? 'Путь скопирован' : 'Не удалось скопировать путь', copied ? 'ok' : 'error');
+  });
+
+  function isTyping(target) {
+    if (!target) return false;
+    const tag = String(target.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (!el('helpModal').hidden) { closeHelp(); return; }
+      if (!el('detailModal').hidden) { closeDetail(); return; }
+      if (el('globalSearch').value) { setSearch(''); el('globalSearch').focus(); }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      el('globalSearch').focus();
+      el('globalSearch').select();
+      return;
+    }
+    if (event.key === '/' && !isTyping(event.target) && !modalOpen()) {
+      event.preventDefault();
+      el('globalSearch').focus();
+      el('globalSearch').select();
+    }
+  });
+
+  /* ------------------------------------------------------------------ boot */
+
+  setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  updateKpiActive();
+  renderQueue();
+  renderJournal();
+  updateTopbar();
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadState(false);
+  });
+
   window.addEventListener('beforeunload', () => {
     try {
       fetch('/api/shutdown', { method: 'POST', keepalive: true });
-    } catch (_) { /* ignore */ }
+    } catch (err) {
+      // The app is closing; there is nothing useful to report.
+    }
   });
 </script>
 </body>
