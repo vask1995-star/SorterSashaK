@@ -52,6 +52,7 @@ type AuditTarget struct {
 // AuditWellRuns builds a checklist report for one well directory.
 func AuditWellRuns(wellDir, wellID string, queueFiles []string) WellAudit {
 	files := scanWellFiles(wellDir)
+	queueFiles = filterQueueForWell(queueFiles, wellID)
 	section := detectSection(files)
 	runs := detectRuns(wellDir)
 	audit := WellAudit{Pad: padOfWell(wellID), Well: wellID, Section: section, Runs: runs}
@@ -81,7 +82,7 @@ func auditRun(run, section string, files []wellFile, queue []string) RunAudit {
 
 func evaluateItem(spec auditItemSpec, run, section string, files []wellFile, queue []string) AuditItem {
 	required := itemRequired(spec, section)
-	item := AuditItem{Key: spec.Key, Label: spec.Label, Ext: spec.Ext,
+	item := AuditItem{Key: spec.Key, Label: spec.Label, Ext: strings.Join(spec.Exts, "/"),
 		Subfolder: spec.Subfolder, Required: required, Status: auditOptional}
 	if name := findItemFile(files, spec, run); name != "" {
 		item.Status, item.FileName = auditOK, name
@@ -115,7 +116,7 @@ func findItemFile(files []wellFile, spec auditItemSpec, run string) string {
 func findInQueue(queue []string, spec auditItemSpec) string {
 	for _, name := range queue {
 		lower := strings.ToLower(name)
-		if spec.Ext != "" && extOfLower(lower) != strings.ToLower(spec.Ext) {
+		if !specExtMatches(lower, spec) {
 			continue
 		}
 		if patternsMatch(lower, spec.Patterns) {
@@ -126,10 +127,25 @@ func findInQueue(queue []string, spec auditItemSpec) string {
 }
 
 func matchesSpec(file wellFile, spec auditItemSpec) bool {
-	if spec.Ext != "" && extOfLower(file.lower) != strings.ToLower(spec.Ext) {
+	if !specExtMatches(file.lower, spec) {
 		return false
 	}
 	return patternsMatch(file.lower, spec.Patterns)
+}
+
+// specExtMatches accepts any of the rule extensions and therefore handles both
+// forms such as "JSA...pdf" and "JSA...xlsx.xlsx" (filepath.Ext is last-only).
+func specExtMatches(lower string, spec auditItemSpec) bool {
+	if len(spec.Exts) == 0 {
+		return true
+	}
+	ext := extOfLower(lower)
+	for _, want := range spec.Exts {
+		if ext == strings.ToLower(want) {
+			return true
+		}
+	}
+	return false
 }
 
 func patternsMatch(lower string, patterns []string) bool {

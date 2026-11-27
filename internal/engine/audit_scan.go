@@ -156,29 +156,6 @@ func padOfWell(well string) string {
 	return ""
 }
 
-// CollectIncomingFiles lists candidate queued documents in the Sorter folder.
-func CollectIncomingFiles(root string) []string {
-	if strings.TrimSpace(root) == "" {
-		return nil
-	}
-	var files []string
-	_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if entry.IsDir() {
-			name := strings.ToUpper(entry.Name())
-			if strings.HasPrefix(name, "_PROCESSED") || name == "_DUPLICATES" || name == "_UNRESOLVED" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		files = append(files, entry.Name())
-		return nil
-	})
-	return files
-}
-
 // AuditTargets resolves a pad/well filter against discovered well directories.
 func (d *Dispatcher) AuditTargets(pad, well string) []AuditTarget {
 	active := make(map[string]struct{}, len(d.Rules.ActivePads))

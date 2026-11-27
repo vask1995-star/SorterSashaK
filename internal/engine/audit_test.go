@@ -128,6 +128,67 @@ func TestAuditWellRunsMissingFolders(t *testing.T) {
 	}
 }
 
+// TestAuditQueuedFieldReportArchive inspects a SorterFolder zip metadata-only
+// so the field report checklist is visible before the archive is unpacked.
+func TestAuditQueuedFieldReportArchive(t *testing.T) {
+	wellDir := t.TempDir()
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/04 Actual BHA")),
+		"КНБК_295.3mm.xlsx", "payload")
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash(auditChecklist+"/100")),
+		"readme.txt", "payload")
+
+	sorter := t.TempDir()
+	writeZipForTest(t, sorter, "Russkoe 146-06-100 Отчет.zip", map[string]string{
+		"чек листы/Russkoe 146-06-100 CL-RUS-BUR-SD-DD401.xlsx": "payload",
+		"JSA-RUS-BUR-SD-001A PU.xlsx":                           "payload",
+		"JSA-RUS-BUR-SD-001B LD.xlsx":                           "payload",
+		"Russkoe 146-06 EOWR.doc":                               "payload",
+		"Russkoe 146-06-100 295.3_Deviation_476м.xlsx":          "payload",
+		"Russkoe 146-06-100 Bit_Records.xls":                    "payload",
+	})
+
+	queue := CollectIncomingFiles(sorter)
+	audit := AuditWellRuns(wellDir, "146-06", queue)
+	card := auditCard(t, audit, "100")
+	for _, key := range []string{"dd401", "jsa_001a", "jsa_001b", "deviation"} {
+		if item := auditItem(card, key); item.Status != auditInQueue {
+			t.Errorf("%s = %s / %q, want IN_QUEUE", key, item.Status, item.FileName)
+		}
+	}
+	if item := auditItem(card, "mwd402"); item.Status != auditMissing {
+		t.Errorf("MWD402 = %s, want MISSING", item.Status)
+	}
+	for _, key := range []string{"bit_records", "eowr"} {
+		if item := wellAuditItem(audit, key); item.Status != auditInQueue {
+			t.Errorf("%s = %s / %q, want IN_QUEUE", key, item.Status, item.FileName)
+		}
+	}
+	if item := wellAuditItem(audit, "bit_records"); item.FileName != "Russkoe 146-06-100 Bit_Records.xls" {
+		t.Errorf("Bit_Records file = %q, want inner zip name", item.FileName)
+	}
+}
+
+// TestAuditQueueAcceptsExcelAndDoubleExtension covers Excel checklists and
+// "Performance report-295.3 MD 476.xlsx.xlsx" double extensions.
+func TestAuditQueueAcceptsExcelAndDoubleExtension(t *testing.T) {
+	wellDir := t.TempDir()
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/04 Actual BHA")),
+		"КНБК_295.3mm.xlsx", "payload")
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash(auditChecklist+"/100")),
+		"readme.txt", "payload")
+
+	queue := []string{
+		"Performance report-295.3 MD 476.xlsx.xlsx",
+		"CL-RUS-BUR-SD-DD401.XLSX",
+	}
+	card := auditCard(t, AuditWellRuns(wellDir, "146-06", queue), "100")
+	for _, key := range []string{"performance_report", "dd401"} {
+		if item := auditItem(card, key); item.Status != auditInQueue {
+			t.Errorf("%s = %s, want IN_QUEUE", key, item.Status)
+		}
+	}
+}
+
 func auditCard(t *testing.T, audit WellAudit, run string) RunAudit {
 	t.Helper()
 	for _, card := range audit.Cards {
