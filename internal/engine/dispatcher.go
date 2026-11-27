@@ -94,11 +94,13 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	sub, _, autoNumber, deleteFile := ClassifyFileRuleWithRun(fileName, d.Rules.CategoryRules, runHint)
 	rule := findRule(fileName, d.Rules.CategoryRules)
 	overwrite := rule != nil && rule.Overwrite
+	sub = withSectionSubfolder(sub, filePath, fileName, rule)
 
 	if deleteFile {
 		return deleteByRule(filePath, fileName, dryRun)
 	}
-	if parser.IsArchive(fileName) && inheritName == "" && !isDedicatedArchiveRule(rule) {
+	if parser.IsArchive(fileName) && inheritName == "" && !isDedicatedArchiveRule(rule) &&
+		!(rule != nil && rule.ExtractToNamedSubfolder) {
 		return d.processArchiveFile(filePath, incomingDir, dryRun)
 	}
 	if pad == "" && well == "" {
@@ -126,6 +128,9 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	}
 
 	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well), Message: note}
+	if rule != nil && rule.ExtractToNamedSubfolder && inheritName == "" && parser.IsArchive(fileName) {
+		return d.processNamedArchive(filePath, incomingDir, pad, wellForLookup, sub, dryRun)
+	}
 	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
 	if rule != nil && rule.ExtractMsgAttachments && strings.EqualFold(filepath.Ext(fileName), ".msg") {
 		return d.extractMSGAttachments(filePath, destDir, overwrite, dryRun, res)

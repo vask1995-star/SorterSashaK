@@ -11,9 +11,15 @@ type CategoryRule struct {
 	Overwrite          bool   `json:"overwrite,omitempty"`
 	// ExtractMsgAttachments unpacks mail attachments into the target folder and
 	// archives the .msg itself instead of filing it as a document.
-	ExtractMsgAttachments bool     `json:"extract_msg_attachments,omitempty"`
-	Keywords              []string `json:"keywords"`
-	Extensions            []string `json:"extensions"`
+	ExtractMsgAttachments bool `json:"extract_msg_attachments,omitempty"`
+	// ExtractToNamedSubfolder unpacks an archive into <target>/<cleanName>/ and
+	// keeps the payload flat instead of routing every entry on its own.
+	ExtractToNamedSubfolder bool `json:"extract_to_named_subfolder,omitempty"`
+	// SectionSubfolder appends a detected hole section ("Транспорт", "220.7")
+	// as an extra folder level; without a match the base folder is used.
+	SectionSubfolder bool     `json:"section_subfolder,omitempty"`
+	Keywords         []string `json:"keywords"`
+	Extensions       []string `json:"extensions"`
 }
 
 // RulesConfig is the on-disk rules.json layout.

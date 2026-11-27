@@ -26,10 +26,23 @@
       "extensions": []
     },
     {
+      "name": "Inventory",
+      "target_subfolder": "400_Perform Services/02 MWD/10 Inventory",
+      "extract_to_named_subfolder": true,
+      "keywords": ["inventory"],
+      "extensions": ["zip", "rar"]
+    },
+    {
       "name": "Наработка ВЗД",
       "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/Наработка ВЗД",
       "keywords": ["наработка др", "наработка взд", "наработка дв"],
       "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
+      "name": "MPR - JPR (Наработка МВР)",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR",
+      "keywords": ["наработка мвр", "наработка_мвр"],
+      "extensions": ["pdf", "xlsx", "xls", "doc", "docx"]
     },
     {
       "name": "Reliability Export & Sheet",
@@ -42,7 +55,7 @@
       "name": "Insite Read Parametr Report",
       "target_subfolder": "400_Perform Services/02 MWD/06 Insite Read_Parametr report",
       "auto_number": true,
-      "keywords": ["paramreport", "param report", "parametr report", "parameter report", "vibration", "insite read"],
+      "keywords": ["paramreport", "param report", "parametr report", "parameter report", "vibration", "insite read", "param_report", "param_reports"],
       "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "csv"]
     },
     {
@@ -105,6 +118,12 @@
       "extensions": []
     },
     {
+      "name": "MWD Other / QC Plot",
+      "target_subfolder": "400_Perform Services/02 MWD/15 Other",
+      "keywords": ["qc plot", "qc_plot"],
+      "extensions": ["msg", "pdf", "xlsx", "png", "jpg"]
+    },
+    {
       "name": "ИГиРГИ/HOR",
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/ИГиРГИ/HOR",
       "keywords": ["igirgi_hor", "игирги_hor", "_hor_", "hor_rt", "hor-rt", "hor report"],
@@ -115,6 +134,13 @@
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/ИГиРГИ/BS",
       "keywords": ["igirgi_bs", "игирги_bs", "_bs_", "bs report", "игирги bs"],
       "extensions": []
+    },
+    {
+      "name": "E-mails ИГиРГИ",
+      "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/ИГиРГИ",
+      "section_subfolder": true,
+      "keywords": ["оперативная интерпрет", "оперативный контроль", "игирги"],
+      "extensions": ["msg"]
     },
     {
       "name": "с куста/BS",
@@ -242,9 +268,10 @@
       "extensions": ["adi", "xlsx", "xls", "csv", "pdf"]
     },
     {
-      "name": "MWD Field E-mails / RT",
+      "name": "E-mails с куста",
       "target_subfolder": "400_Perform Services/02 MWD/14 E-mails/с куста",
-      "keywords": ["_rt_", " rt ", "_rt.", "rt_"],
+      "section_subfolder": true,
+      "keywords": ["_rt_", " rt ", "_rt.", "rt_", "тек_ забой", "тек. забой", "(т1)", "(т1+ригис)", "ригис"],
       "extensions": []
     }
   ]
