@@ -90,6 +90,44 @@ func TestAuditWellRuns295OptionalSlideRotorAndQueue(t *testing.T) {
 	}
 }
 
+// TestAuditScanOnlyCanonicalSubdirs proves the audit never walks the whole
+// well tree: root files, unrelated folders and deep archives are ignored.
+func TestAuditScanOnlyCanonicalSubdirs(t *testing.T) {
+	wellDir := t.TempDir()
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash(auditSurvey)),
+		"Deviation_220.7.xlsx", "payload")
+	writeFileForTest(t, filepath.Join(wellDir, "900_Unrelated"),
+		"Deviation_220.7.xlsx", "payload")
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash(auditSurvey+"/Archive/2026")),
+		"Deviation_220.7.xlsx", "payload")
+	writeFileForTest(t, wellDir, "Deviation_220.7.xlsx", "payload")
+
+	files := scanWellFiles(wellDir)
+	if len(files) != 1 {
+		t.Fatalf("scanWellFiles = %+v, want only the canonical survey file", files)
+	}
+	if files[0].base != "Deviation_220.7.xlsx" || files[0].rel != auditSurvey+"/Deviation_220.7.xlsx" {
+		t.Errorf("file = %+v, want %s/Deviation_220.7.xlsx", files[0], auditSurvey)
+	}
+}
+
+// TestAuditWellRunsMissingFolders checks that an empty well returns a clean
+// report with MISSING required items instead of panicking or walking forever.
+func TestAuditWellRunsMissingFolders(t *testing.T) {
+	audit := AuditWellRuns(t.TempDir(), "154-05", nil)
+	if len(audit.Runs) != 0 || len(audit.Cards) != 0 {
+		t.Fatalf("runs/cards = %v/%d, want empty", audit.Runs, len(audit.Cards))
+	}
+	if len(audit.WellItems) != len(auditWellItems) {
+		t.Fatalf("well items = %d, want %d", len(audit.WellItems), len(auditWellItems))
+	}
+	for _, item := range audit.WellItems {
+		if item.Required && item.Status != auditMissing {
+			t.Errorf("%s = %s, want MISSING", item.Key, item.Status)
+		}
+	}
+}
+
 func auditCard(t *testing.T, audit WellAudit, run string) RunAudit {
 	t.Helper()
 	for _, card := range audit.Cards {

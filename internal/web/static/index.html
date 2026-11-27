@@ -1217,6 +1217,30 @@
 
   .audit-select select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
+  .audit-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  .audit-loading[hidden] { display: none; }
+
+  .audit-loading .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
   .audit-summary {
     display: flex;
     align-items: center;
@@ -1792,6 +1816,11 @@
             </div>
           </div>
 
+          <div class="audit-loading" id="auditLoading" hidden role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="auditLoadingText">Чтение Nextcloud…</span>
+          </div>
+
           <div class="audit-summary" id="auditSummary">
             <span class="badge neutral">Аудит ещё не запускался</span>
           </div>
@@ -1927,7 +1956,7 @@
     info: { wells: 0, pads: 0, rules: 0 },
     detailPath: '',
     seq: 0,
-    audit: { wells: [], pad: '', well: '', at: null, loaded: false },
+    audit: { wells: [], options: [], pad: '', well: '', at: null, loaded: false, loading: false },
   };
 
   const STATUS_META = {
@@ -2531,12 +2560,13 @@
 
   /* -------------------------------------------------------------------- API */
 
-  async function api(path, body, method) {
+  async function api(path, body, method, extra) {
     const options = { method: method || (body === undefined ? 'GET' : 'POST'), headers: {} };
     if (body !== undefined) {
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
+    if (extra) Object.assign(options, extra);
     const response = await fetch(path, options);
     const text = await response.text();
     let data = null;
@@ -2904,17 +2934,36 @@
     return Array.from(new Set(values.filter(Boolean))).sort();
   }
 
+  const AUDIT_TIMEOUT_MS = 15000;
+  let auditController = null;
+
+  function setAuditLoading(loading, text) {
+    STATE.audit.loading = Boolean(loading);
+    const bar = el('auditLoading');
+    if (bar) bar.hidden = !loading;
+    const label = el('auditLoadingText');
+    if (label && text) label.textContent = text;
+    const refresh = el('auditRefreshBtn');
+    if (refresh) {
+      refresh.disabled = Boolean(loading);
+      refresh.setAttribute('aria-busy', loading ? 'true' : 'false');
+    }
+    const copy = el('auditCopyBtn');
+    if (copy) copy.disabled = Boolean(loading);
+  }
+
   function syncAuditSelectors() {
     const padSelect = el('auditPad');
     const wellSelect = el('auditWell');
     const wells = STATE.audit.wells || [];
-    const pads = uniqueValues((STATE.pads || []).concat(wells.map((well) => well.pad)));
+    const options = (STATE.audit.options && STATE.audit.options.length) ? STATE.audit.options : wells;
+    const pads = uniqueValues((STATE.pads || []).concat(options.map((well) => well.pad)));
     if (STATE.audit.pad && pads.indexOf(STATE.audit.pad) === -1) pads.push(STATE.audit.pad);
     padSelect.innerHTML = '<option value="">Все активные кусты</option>' +
       pads.map((pad) => '<option value="' + escapeHtml(pad) + '">Куст ' + escapeHtml(pad) + '</option>').join('');
     padSelect.value = STATE.audit.pad || '';
 
-    const filtered = wells.filter((well) => !STATE.audit.pad || well.pad === STATE.audit.pad);
+    const filtered = options.filter((well) => !STATE.audit.pad || well.pad === STATE.audit.pad);
     wellSelect.innerHTML = '<option value="">Все скважины</option>' +
       filtered.map((well) => '<option value="' + escapeHtml(well.well) + '">' + escapeHtml(well.well) + '</option>').join('');
     if (STATE.audit.well && filtered.some((well) => well.well === STATE.audit.well)) {
@@ -2926,25 +2975,57 @@
   }
 
   async function loadAudit(quiet) {
-    const params = new URLSearchParams();
-    if (STATE.audit.pad) params.set('pad', STATE.audit.pad);
-    if (STATE.audit.well) params.set('well', STATE.audit.well);
-    const query = params.toString();
+    if (auditController) auditController.abort();
+    const controller = new AbortController();
+    auditController = controller;
+    const timer = setTimeout(() => controller.abort(), AUDIT_TIMEOUT_MS);
+    logLine('INFO', 'Аудит рейсов: чтение Nextcloud',
+      (STATE.audit.pad ? 'куст ' + STATE.audit.pad : 'первый активный куст') +
+      (STATE.audit.well ? ' · скв. ' + STATE.audit.well : ''));
+    setBusy(true);
+    setAuditLoading(true, 'Чтение Nextcloud…');
+    const startedAt = Date.now();
     try {
-      const data = await api('/api/audit' + (query ? '?' + query : ''));
+      const params = new URLSearchParams();
+      if (STATE.audit.pad) params.set('pad', STATE.audit.pad);
+      if (STATE.audit.well) params.set('well', STATE.audit.well);
+      const query = params.toString();
+      const data = await api('/api/audit' + (query ? '?' + query : ''), undefined, 'GET', { signal: controller.signal });
+      if (auditController !== controller) return;
       STATE.audit.wells = data && Array.isArray(data.wells) ? data.wells : [];
+      STATE.audit.options = data && Array.isArray(data.options) && data.options.length
+        ? data.options
+        : STATE.audit.wells;
+      if (!STATE.audit.pad && STATE.audit.wells.length) STATE.audit.pad = STATE.audit.wells[0].pad || '';
+      if (!STATE.audit.well && STATE.audit.wells.length) STATE.audit.well = STATE.audit.wells[0].well || '';
       STATE.audit.at = new Date();
       STATE.audit.loaded = true;
       syncAuditSelectors();
       renderAudit();
       setFreshness('auditFreshness', STATE.audit.at);
-      if (!quiet) {
-        logLine('OK', 'Аудит рейсов обновлён', 'скважин: ' + STATE.audit.wells.length);
-        if (!STATE.audit.wells.length) showToast('Скважины для аудита не найдены', 'warn');
+      const serverLog = data && Array.isArray(data.log) ? data.log : [];
+      if (serverLog.length) {
+        serverLog.forEach((entry) => logLine(entry.level || 'INFO', entry.text || '', ''));
+      } else {
+        logLine('OK', 'Аудит рейсов обновлён',
+          'скважин: ' + STATE.audit.wells.length + ' · ' + (Date.now() - startedAt) + ' мс');
       }
+      if (!quiet && !STATE.audit.wells.length) showToast('Скважины для аудита не найдены', 'warn');
     } catch (err) {
-      logLine('ERROR', 'Ошибка аудита рейсов', err.message);
-      showToast('Ошибка аудита рейсов: ' + err.message, 'error', 5200);
+      if (auditController !== controller) return;
+      const aborted = Boolean(err && (err.name === 'AbortError' || controller.signal.aborted));
+      const message = aborted
+        ? 'Nextcloud не ответил за 15 секунд — выберите скважину и повторите'
+        : (err && err.message ? err.message : 'Ошибка чтения Nextcloud');
+      logLine('ERROR', 'Ошибка аудита рейсов', message);
+      showToast(message, 'error', 5200);
+    } finally {
+      clearTimeout(timer);
+      if (auditController === controller) {
+        auditController = null;
+        setAuditLoading(false);
+        setBusy(false);
+      }
     }
   }
 

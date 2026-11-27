@@ -20,21 +20,71 @@ var (
 	auditRunPattern = regexp.MustCompile(`(?i)(?:run|рейс)[._\s-]+(\d{2,4})`)
 )
 
+const auditPerformRoot = "400_Perform Services/01 DD"
+
+// auditScanDirs lists the only folders the checklist reads. Everything else is
+// ignored so Nextcloud Virtual Files never starts a full well-tree download.
+var auditScanDirs = []string{
+	auditPerformRoot + "/02 ADI",
+	auditPerformRoot + "/04 Actual BHA",
+	auditPerformRoot + "/05 BHA reports",
+	auditPerformRoot + "/06 Survey",
+	auditPerformRoot + "/08 Bit records",
+	auditPerformRoot + "/10 Drilling parameters & Slide Sheet",
+	auditPerformRoot + "/13 Fishing diagrams",
+	auditPerformRoot + "/16 Cheklist & HMS",
+	auditPerformRoot + "/17 MPR - JPR/JPR",
+	auditPerformRoot + "/17 MPR - JPR/MPR",
+	"600_Complete Reports/02 EOWR/2 - FINAL REPORT",
+}
+
+// scanWellFiles lists the canonical audit subfolders and one level of numeric
+// run folders. os.ReadDir only reads directory entries, so it stays fast on
+// Nextcloud virtual folders and skips missing paths immediately.
 func scanWellFiles(root string) []wellFile {
-	var files []wellFile
-	_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return nil
-		}
-		rel, relErr := filepath.Rel(root, path)
-		if relErr != nil {
-			return nil
-		}
-		rel = filepath.ToSlash(rel)
-		files = append(files, wellFile{rel: rel, base: entry.Name(), lower: strings.ToLower(rel)})
-		return nil
-	})
+	files := make([]wellFile, 0, 48)
+	for _, rel := range auditScanDirs {
+		files = append(files, readAuditDir(root, rel)...)
+	}
 	return files
+}
+
+func readAuditDir(root, rel string) []wellFile {
+	entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(rel)))
+	if err != nil {
+		return nil
+	}
+	files := make([]wellFile, 0, len(entries))
+	for _, entry := range entries {
+		child := rel + "/" + entry.Name()
+		if entry.IsDir() {
+			if isRunFolder(entry.Name()) {
+				files = append(files, readFlatDir(root, child)...)
+			}
+			continue
+		}
+		files = append(files, newWellFile(child, entry.Name()))
+	}
+	return files
+}
+
+func readFlatDir(root, rel string) []wellFile {
+	entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(rel)))
+	if err != nil {
+		return nil
+	}
+	files := make([]wellFile, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		files = append(files, newWellFile(rel+"/"+entry.Name(), entry.Name()))
+	}
+	return files
+}
+
+func newWellFile(rel, base string) wellFile {
+	return wellFile{rel: rel, base: base, lower: strings.ToLower(rel)}
 }
 
 func detectSection(files []wellFile) string {
@@ -55,24 +105,27 @@ func detectSection(files []wellFile) string {
 
 func detectRuns(root string) []string {
 	seen := map[string]struct{}{}
-	_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+	for _, rel := range auditScanDirs {
+		entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
-			return nil
+			continue
 		}
-		if entry.IsDir() {
-			if path != root && isRunFolder(entry.Name()) {
-				seen[entry.Name()] = struct{}{}
+		for _, entry := range entries {
+			name := entry.Name()
+			if entry.IsDir() {
+				if isRunFolder(name) {
+					seen[name] = struct{}{}
+				}
+				continue
 			}
-			return nil
+			if run := auditRunPattern.FindStringSubmatch(name); run != nil {
+				seen[run[1]] = struct{}{}
+			}
+			if match := gluedRunPattern.FindStringSubmatch(name); match != nil {
+				seen[match[1]] = struct{}{}
+			}
 		}
-		if run := auditRunPattern.FindStringSubmatch(entry.Name()); run != nil {
-			seen[run[1]] = struct{}{}
-		}
-		if match := gluedRunPattern.FindStringSubmatch(entry.Name()); match != nil {
-			seen[match[1]] = struct{}{}
-		}
-		return nil
-	})
+	}
 	runs := make([]string, 0, len(seen))
 	for run := range seen {
 		runs = append(runs, run)
