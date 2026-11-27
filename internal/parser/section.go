@@ -33,6 +33,8 @@ func detectSection(text string) string {
 	if text == "" {
 		return ""
 	}
+	// Plain substring matching is deliberate: RE2 \b is ASCII-only and misses
+	// markers glued to digits or parentheses such as "166-07Б(Транспорт)".
 	lower := strings.ToLower(text)
 	for _, marker := range sectionMarkers {
 		if strings.Contains(lower, marker.token) {

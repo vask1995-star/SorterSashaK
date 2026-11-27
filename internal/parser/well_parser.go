@@ -21,7 +21,11 @@ var (
 	bhaPattern  = regexp.MustCompile(`(?i)` + leftBound + `(?:кнбк|bha)[._\s№-]+(\d{1,2})` + rightBound)
 	extPattern  = regexp.MustCompile(`\.[\p{L}\p{N}]{1,6}$`)
 	datePattern = regexp.MustCompile(`[._-]\d{6,8}$`)
-	// day/month are range-checked so "34_34-02" is not mistaken for 25.11.26.
+	// day/month/year are range-checked so "34_34-02" is not mistaken for
+	// 25.11.26 and "146_27_11_26_Source" loses its date instead of "146-27".
+	twoDigitYearDate = regexp.MustCompile(`(^|[^\p{L}\p{N}])` +
+		`(?:0[1-9]|[12]\d|3[01])[._-](?:0[1-9]|1[0-2])[._-](?:2\d|3[0-5])` +
+		`($|[^\p{L}\p{N}])`)
 	dottedPattern    = regexp.MustCompile(`[._-](0[1-9]|[12]\d|3[01])[._-](0[1-9]|1[0-2])[._-]\d{2,4}$`)
 	dottedYearSuffix = regexp.MustCompile(`[._-]20\d{2}[._-](0[1-9]|1[0-2])[._-](0[1-9]|[12]\d|3[01])$`)
 	// Leading dates must go first: "2026.11.25_" would otherwise expose "25"
@@ -162,6 +166,7 @@ func normalizeName(filename string) string {
 	for changed := true; changed; {
 		trimmed := leadingYearDate.ReplaceAllString(name, "")
 		trimmed = leadingDayDate.ReplaceAllString(trimmed, "")
+		trimmed = twoDigitYearDate.ReplaceAllString(trimmed, "$1-$2")
 		trimmed = dottedPattern.ReplaceAllString(trimmed, "")
 		trimmed = dottedYearSuffix.ReplaceAllString(trimmed, "")
 		trimmed = textDatePattern.ReplaceAllString(trimmed, "")

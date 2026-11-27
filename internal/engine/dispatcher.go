@@ -99,8 +99,10 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	if deleteFile {
 		return deleteByRule(filePath, fileName, dryRun)
 	}
-	if parser.IsArchive(fileName) && inheritName == "" && !isDedicatedArchiveRule(rule) &&
-		!(rule != nil && rule.ExtractToNamedSubfolder) {
+	// Inventory-style rules own their archive layout, so they must be checked
+	// before the generic multi-file unpack can spread the entries per file.
+	if parser.IsArchive(fileName) && inheritName == "" &&
+		!(rule != nil && rule.ExtractToNamedSubfolder) && !isDedicatedArchiveRule(rule) {
 		return d.processArchiveFile(filePath, incomingDir, dryRun)
 	}
 	if pad == "" && well == "" {

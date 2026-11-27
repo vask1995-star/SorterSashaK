@@ -39,7 +39,7 @@ func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string
 
 	if dryRun {
 		res.Status = statusDryRun
-		res.Message = "[Распаковка в " + targetDir + "] " + base
+		res.Message = fmt.Sprintf("[Inventory -> %s] %s", targetDir, base)
 		return res
 	}
 	if err := os.MkdirAll(targetDir, 0o755); err != nil {
@@ -60,7 +60,7 @@ func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string
 		return res
 	}
 	res.Status = statusMoved
-	res.Message = fmt.Sprintf("[Архив распакован в %s: %d файлов] %s", targetDir, len(files), base)
+	res.Message = fmt.Sprintf("[Inventory -> %s (%d файлов)] %s", targetDir, len(files), base)
 	return res
 }
 
