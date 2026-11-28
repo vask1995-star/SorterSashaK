@@ -32,7 +32,7 @@ func cleanArchiveName(name string) string {
 // archives the source file next to the incoming folder.
 func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string, dryRun bool) models.DispatchResult {
 	base := filepath.Base(src)
-	res := models.DispatchResult{FileName: base, WellID: displayWellID(pad, well)}
+	res := models.DispatchResult{FileName: base, SourcePath: src, WellID: displayWellID(pad, well)}
 	parentDir, _ := d.ResolveDestinationDir(incomingDir, pad, well, sub)
 	targetDir := filepath.Join(parentDir, cleanArchiveName(base))
 	res.TargetPath = filepath.Join(filepath.Dir(src), processedArchivesDir, base)
@@ -61,6 +61,9 @@ func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string
 	}
 	res.Status = statusMoved
 	res.Message = fmt.Sprintf("[Inventory -> %s (%d файлов)] %s", targetDir, len(files), base)
+	if d.Undo != nil {
+		d.Undo.Add(UndoRecord{Src: src, Dst: res.TargetPath, Action: "move"})
+	}
 	return res
 }
 
@@ -79,7 +82,7 @@ func isDedicatedArchiveRule(rule *models.CategoryRule) bool {
 // every entry through the normal engine, then archives the source file.
 func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) models.DispatchResult {
 	base := filepath.Base(src)
-	res := models.DispatchResult{FileName: base, WellID: "Архив"}
+	res := models.DispatchResult{FileName: base, SourcePath: src, WellID: "Архив"}
 	tmp, err := os.MkdirTemp("", "sorter-archive-")
 	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
@@ -120,6 +123,9 @@ func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) mo
 		return res
 	}
 	res.Status = statusMoved
+	if d.Undo != nil {
+		d.Undo.Add(UndoRecord{Src: src, Dst: res.TargetPath, Action: "move"})
+	}
 	return res
 }
 

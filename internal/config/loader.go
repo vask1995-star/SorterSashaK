@@ -47,6 +47,18 @@ func SaveActivePads(path string, pads []string) error {
 	return writeJSON(path, cfg)
 }
 
+// SaveRules rewrites rules.json while keeping normalized pads and extensions.
+func SaveRules(path string, cfg *models.RulesConfig) error {
+	if cfg == nil {
+		return fmt.Errorf("config: rules is nil")
+	}
+	cfg.ActivePads = normalizePads(cfg.ActivePads)
+	for i := range cfg.CategoryRules {
+		cfg.CategoryRules[i].Extensions = normalizeExtensions(cfg.CategoryRules[i].Extensions)
+	}
+	return writeJSON(path, cfg)
+}
+
 // LoadAppSettings reads settings.json, falling back to defaults.
 func LoadAppSettings(path string) (*models.AppSettings, error) {
 	settings := &models.AppSettings{BaseWellsRoot: DefaultBaseWellsRoot}

@@ -833,6 +833,41 @@
   .icon-btn:hover { color: var(--accent); border-color: var(--line-strong); background: var(--surface-2); }
   .icon-btn svg { width: 16px; height: 16px; }
 
+  .btn-xs {
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .build-pill {
+    font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .resolve-form { display: flex; flex-direction: column; gap: 14px; }
+  .resolve-form .field input[type="text"],
+  .resolve-form .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 12.5px;
+  }
+  .resolve-form .field input[type="text"]:focus,
+  .resolve-form .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .resolve-form .field input[type="text"]:disabled { opacity: 0.55; }
+
   .journal-table { table-layout: fixed; }
   .journal-time { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .journal-title { font-weight: 500; overflow-wrap: anywhere; }
@@ -1443,6 +1478,7 @@
     </div>
 
     <div class="topbar-right">
+      <span class="pill build-pill" id="buildBadge" title="Версия сборки">build dev</span>
       <div class="pill state-pill" id="incomingPill" title="Входящая папка не выбрана">
         <span class="dot err" id="incomingDot"></span>
         <span class="state-text" id="incomingPillText">Входящие</span>
@@ -1588,6 +1624,13 @@
           <div class="queue-toolbar">
             <span class="toolbar-meta" id="queueMeta">Показано 0 из 0</span>
             <span class="toolbar-spacer"></span>
+            <button class="btn btn-xs" id="undoBtn" type="button" title="Откатить последний боевой прогон" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 10a8 8 0 1 1 2.3 6.3"></path>
+                <path d="M4 4v6h6"></path>
+              </svg>
+              Откатить прогон
+            </button>
             <label class="switch" title="Тестовый режим: файлы не перемещаются">
               <input type="checkbox" id="dryRun" checked>
               <span>Тестовый режим</span>
@@ -1598,12 +1641,12 @@
           <div class="table-wrap">
             <table class="queue-table">
               <colgroup>
-                <col style="width: 27%">
-                <col style="width: 14%">
-                <col style="width: 25%">
-                <col style="width: 12%">
+                <col style="width: 24%">
+                <col style="width: 13%">
+                <col style="width: 23%">
+                <col style="width: 11%">
                 <col class="col-details" style="width: 16%">
-                <col style="width: 6%">
+                <col style="width: 13%">
               </colgroup>
               <thead>
                 <tr>
@@ -1838,7 +1881,7 @@
 
   <footer class="app-footer">
     <span>Korin+ · DrillingDispatcher · Разработчик: Кокорин Александр</span>
-    <span>Nucleus Web Hub UI</span>
+    <span class="build-pill" id="buildFooter">build dev</span>
   </footer>
 </div>
 
@@ -1940,6 +1983,53 @@
   </div>
 </div>
 
+<div class="modal" id="quarantineModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quarantineTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Карантин</div>
+        <div class="modal-title-row">
+          <h2 id="quarantineTitle">Назначить файл</h2>
+          <button class="modal-close" id="quarantineClose" type="button" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body tight">
+      <dl class="detail-grid">
+        <dt>Файл</dt>
+        <dd id="quarantineFile">—</dd>
+        <dt>Текущий путь</dt>
+        <dd><span class="detail-path" id="quarantinePath">—</span></dd>
+      </dl>
+      <div class="resolve-form">
+        <label class="field">
+          <span>Скважина</span>
+          <select id="quarantineWell" aria-label="Скважина для файла"></select>
+        </label>
+        <label class="field">
+          <span>Целевая папка / Правило</span>
+          <select id="quarantineRule" aria-label="Правило и целевая папка"></select>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="quarantineAddKeyword">
+          <span>Добавить ключевое слово в rules.json</span>
+        </label>
+        <label class="field">
+          <span>Ключевое слово</span>
+          <input type="text" id="quarantineKeyword" spellcheck="false" placeholder="например: акт осмотра" disabled>
+        </label>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <span class="modal-note">Файл будет перемещён в папку выбранной скважины</span>
+      <button class="btn" id="quarantineCancel" type="button">Отмена</button>
+      <button class="btn btn-primary" id="quarantineSubmit" type="button">Назначить</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1954,6 +2044,13 @@
     search: '',
     queueAt: null,
     info: { wells: 0, pads: 0, rules: 0 },
+    build: 'dev',
+    buildTime: '',
+    canUndo: false,
+    lastRunCount: 0,
+    wells: [],
+    rules: [],
+    quarantine: null,
     detailPath: '',
     seq: 0,
     audit: { wells: [], options: [], pad: '', well: '', at: null, loaded: false, loading: false },
@@ -2106,6 +2203,9 @@
     const meta = queueStatusMeta(item);
     const path = item.targetPath || '';
     const note = itemNote(item);
+    const resolve = isQuarantineItem(item)
+      ? '<button class="btn btn-xs" type="button" data-resolve="' + escapeHtml(item.id) + '" title="Назначить файл в папку скважины">Назначить</button>'
+      : '';
     return '<tr class="' + rowTone(item) + '" data-id="' + escapeHtml(item.id) + '">' +
       '<td><div class="file-main">' + extTag(item.fileName) +
         '<span class="file-label" title="' + escapeHtml(item.fileName) + '">' + escapeHtml(item.fileName) + '</span>' +
@@ -2114,7 +2214,9 @@
       '<td><span class="path-text" title="' + escapeHtml(path) + '">' + (path ? escapeHtml(compactPath(path)) : '—') + '</span></td>' +
       '<td><span class="badge ' + meta.tone + '">' + escapeHtml(meta.label) + '</span></td>' +
       '<td class="cell-details"><span class="details-text" title="' + escapeHtml(note) + '">' + escapeHtml(note) + '</span></td>' +
-      '<td><button class="icon-btn" type="button" data-detail="' + escapeHtml(item.id) + '" title="Детали файла" aria-label="Детали файла">' + ICON_EYE + '</button></td>' +
+      '<td><div class="row-actions">' + resolve +
+        '<button class="icon-btn" type="button" data-detail="' + escapeHtml(item.id) + '" title="Детали файла" aria-label="Детали файла">' + ICON_EYE + '</button>' +
+      '</div></td>' +
     '</tr>';
   }
 
@@ -2313,7 +2415,19 @@
     el('chipWells').textContent = STATE.info.wells;
     el('chipPads').textContent = STATE.info.pads;
     el('chipRules').textContent = STATE.info.rules;
+    renderBuildBadge();
     updateTopbar();
+  }
+
+  function renderBuildBadge() {
+    const label = 'build ' + (STATE.build || 'dev');
+    const title = STATE.buildTime ? 'Сборка: ' + STATE.buildTime : 'Версия сборки';
+    ['buildBadge', 'buildFooter'].forEach((id) => {
+      const node = el(id);
+      if (!node) return;
+      node.textContent = label;
+      node.title = title;
+    });
   }
 
   function setFreshness(id, date) {
@@ -2334,6 +2448,7 @@
     disable('exportJournalBtn', STATE.log.length === 0);
     disable('copyLogBtn', STATE.log.length === 0);
     disable('clearBtn', STATE.log.length === 0);
+    disable('undoBtn', !STATE.canUndo);
   }
 
   function setBusy(busy) {
@@ -2393,9 +2508,10 @@
 
   let helpTrigger = null;
   let detailTrigger = null;
+  let quarantineTrigger = null;
 
   function modalOpen() {
-    return !el('helpModal').hidden || !el('detailModal').hidden;
+    return !el('helpModal').hidden || !el('detailModal').hidden || !el('quarantineModal').hidden;
   }
 
   function openHelp(anchorId) {
@@ -2444,6 +2560,108 @@
     document.body.classList.remove('modal-open');
     if (detailTrigger && typeof detailTrigger.focus === 'function') detailTrigger.focus({ preventScroll: true });
     detailTrigger = null;
+  }
+
+  /* ----------------------------------------------------------- quarantine */
+
+  function quarantineSourcePath(item) {
+    const status = String(item.status || '').toUpperCase();
+    if (status === 'QUARANTINE' || status === 'MOVED') return item.targetPath || item.sourcePath || '';
+    return item.sourcePath || item.targetPath || '';
+  }
+
+  function suggestedKeyword(name) {
+    const raw = String(name || '');
+    const dot = raw.lastIndexOf('.');
+    return (dot > 0 ? raw.slice(0, dot) : raw).toLowerCase().trim();
+  }
+
+  function updateQuarantineSubmit() {
+    const hasWell = Boolean(el('quarantineWell').value);
+    const hasRule = el('quarantineRule').value !== '';
+    el('quarantineSubmit').disabled = STATE.busy || !hasWell || !hasRule;
+  }
+
+  function openQuarantine(id) {
+    const item = STATE.queue.find((row) => row.id === id);
+    if (!item) return;
+    quarantineTrigger = document.activeElement;
+    STATE.quarantine = item;
+
+    el('quarantineFile').textContent = item.fileName;
+    el('quarantinePath').textContent = quarantineSourcePath(item) || '—';
+
+    const wells = (STATE.wells || []).slice();
+    const guessed = isUnknownWell(item) ? '' : String(item.wellId || '').trim();
+    if (guessed && wells.indexOf(guessed) === -1) wells.push(guessed);
+    wells.sort();
+    el('quarantineWell').innerHTML = wells.length
+      ? wells.map((well) => '<option value="' + escapeHtml(well) + '">' + escapeHtml(well) + '</option>').join('')
+      : '<option value="">Нет скважин — выполните скан</option>';
+    if (guessed && wells.indexOf(guessed) !== -1) el('quarantineWell').value = guessed;
+
+    el('quarantineRule').innerHTML = (STATE.rules || []).length
+      ? STATE.rules.map((rule, index) => '<option value="' + index + '">' +
+          escapeHtml(rule.name || ('Правило ' + (index + 1))) + ' → ' +
+          escapeHtml(rule.target_subfolder || 'без подпапки') + '</option>').join('')
+      : '<option value="">Правила не загружены</option>';
+
+    el('quarantineAddKeyword').checked = false;
+    el('quarantineKeyword').value = suggestedKeyword(item.fileName);
+    el('quarantineKeyword').disabled = true;
+    updateQuarantineSubmit();
+
+    el('quarantineModal').hidden = false;
+    document.body.classList.add('modal-open');
+    el('quarantineClose').focus({ preventScroll: true });
+  }
+
+  function closeQuarantine() {
+    el('quarantineModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    STATE.quarantine = null;
+    if (quarantineTrigger && typeof quarantineTrigger.focus === 'function') quarantineTrigger.focus({ preventScroll: true });
+    quarantineTrigger = null;
+  }
+
+  async function submitQuarantine() {
+    const item = STATE.quarantine;
+    if (!item || STATE.busy) return;
+    const filePath = quarantineSourcePath(item);
+    const well = el('quarantineWell').value;
+    const ruleIndex = el('quarantineRule').value;
+    if (!filePath) {
+      showToast('Не удалось определить путь файла', 'warn');
+      return;
+    }
+    if (!well) {
+      showToast('Выберите скважину', 'warn');
+      return;
+    }
+    if (ruleIndex === '') {
+      showToast('Выберите правило из rules.json', 'warn');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await api('/api/quarantine/resolve', {
+        file_path: filePath,
+        well_key: well,
+        rule_index: Number(ruleIndex),
+        add_keyword: el('quarantineAddKeyword').checked ? el('quarantineKeyword').value.trim() : '',
+      });
+      closeQuarantine();
+      STATE.queue = STATE.queue.filter((row) => row.id !== item.id);
+      renderQueue();
+      logLine('OK', 'Карантин: файл назначен', item.fileName + ' → ' + ((result && result.target_path) || ''));
+      showToast('Файл назначен: ' + item.fileName, 'ok');
+      await loadState(true);
+    } catch (err) {
+      logLine('ERROR', 'Не удалось назначить файл', err.message);
+      showToast('Ошибка назначения: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
   }
 
   /* --------------------------------------------------------------- clipboard */
@@ -2600,9 +2818,16 @@
       pads: Number(state.pads_count) || 0,
       rules: Number(state.rules_count) || 0,
     };
+    STATE.wells = Array.isArray(state.wells) ? state.wells : [];
+    STATE.rules = Array.isArray(state.rules) ? state.rules : [];
+    STATE.canUndo = Boolean(state.can_undo);
+    STATE.lastRunCount = Number(state.last_run_count) || 0;
+    STATE.build = state.build_version || 'dev';
+    STATE.buildTime = state.build_time || '';
     updateInfo();
     setFreshness('settingsFreshness', new Date());
     syncAuditSelectors();
+    syncActions();
   }
 
   function resultNote(result) {
@@ -2618,7 +2843,8 @@
       const state = await api('/api/state');
       applyState(state);
       if (!silent) {
-        logLine('INFO', 'Состояние загружено', 'скважин: ' + (state.wells_count || 0) + ' · правил: ' + (state.rules_count || 0));
+        logLine('INFO', 'Состояние загружено', 'скважин: ' + (state.wells_count || 0) + ' · правил: ' +
+          (state.rules_count || 0) + ' · build ' + (state.build_version || 'dev'));
       }
     } catch (err) {
       logLine('ERROR', 'Не удалось загрузить состояние', err.message);
@@ -2706,6 +2932,28 @@
     }
   }
 
+  async function undoLastRun() {
+    if (STATE.busy || !STATE.canUndo) return;
+    const count = STATE.lastRunCount;
+    const question = 'Откатить последний перенос (' + count + ' файлов)?';
+    if (!window.confirm(question)) return;
+    setBusy(true);
+    try {
+      const result = await api('/api/undo', {});
+      const lines = result && Array.isArray(result.log) ? result.log : [];
+      lines.forEach((line) => logLine('OK', 'Откат', line));
+      logLine('OK', 'Откат последнего прогона выполнен', 'файлов: ' + count);
+      await loadState(true);
+      renderQueue();
+      showToast('Откат выполнен: ' + count + ' файлов', 'ok');
+    } catch (err) {
+      logLine('ERROR', 'Ошибка отката прогона', err.message);
+      showToast('Ошибка отката: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runDispatch() {
     if (STATE.busy) return;
     const incoming = el('incomingDir').value.trim();
@@ -2729,6 +2977,7 @@
       STATE.queue = list.map((result) => ({
         id: 'q' + at.getTime() + '_' + (STATE.seq++),
         fileName: result.FileName || 'Без имени',
+        sourcePath: result.SourcePath || '',
         wellId: result.WellID || '',
         targetPath: result.TargetPath || '',
         status: String(result.Status || '').toUpperCase(),
@@ -3112,6 +3361,11 @@
   });
 
   el('queueBody').addEventListener('click', (event) => {
+    const resolve = event.target.closest('[data-resolve]');
+    if (resolve) {
+      openQuarantine(resolve.dataset.resolve);
+      return;
+    }
     const detail = event.target.closest('[data-detail]');
     if (detail) {
       openDetail(detail.dataset.detail);
@@ -3143,6 +3397,7 @@
   el('incomingDir').addEventListener('input', updateTopbar);
 
   el('runBtn').addEventListener('click', runDispatch);
+  el('undoBtn').addEventListener('click', undoLastRun);
   el('scanBtn').addEventListener('click', scanWells);
   el('scanSettingsBtn').addEventListener('click', scanWells);
   el('browseBtn').addEventListener('click', browseFolder);
@@ -3187,6 +3442,19 @@
   el('detailModal').addEventListener('click', (event) => {
     if (event.target === el('detailModal')) closeDetail();
   });
+
+  el('quarantineClose').addEventListener('click', closeQuarantine);
+  el('quarantineCancel').addEventListener('click', closeQuarantine);
+  el('quarantineSubmit').addEventListener('click', submitQuarantine);
+  el('quarantineWell').addEventListener('change', updateQuarantineSubmit);
+  el('quarantineRule').addEventListener('change', updateQuarantineSubmit);
+  el('quarantineAddKeyword').addEventListener('change', (event) => {
+    el('quarantineKeyword').disabled = !event.target.checked;
+    if (event.target.checked) el('quarantineKeyword').focus();
+  });
+  el('quarantineModal').addEventListener('click', (event) => {
+    if (event.target === el('quarantineModal')) closeQuarantine();
+  });
   el('detailCopyPath').addEventListener('click', async () => {
     if (!STATE.detailPath) return;
     const copied = await copyToClipboard(STATE.detailPath);
@@ -3203,6 +3471,7 @@
     if (event.key === 'Escape') {
       if (!el('helpModal').hidden) { closeHelp(); return; }
       if (!el('detailModal').hidden) { closeDetail(); return; }
+      if (!el('quarantineModal').hidden) { closeQuarantine(); return; }
       if (el('globalSearch').value) { setSearch(''); el('globalSearch').focus(); }
       return;
     }

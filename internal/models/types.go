@@ -47,6 +47,7 @@ type OutlookCandidate struct {
 // DispatchResult describes the outcome of a single file dispatch.
 type DispatchResult struct {
 	FileName   string
+	SourcePath string
 	WellID     string
 	TargetPath string
 	Status     string

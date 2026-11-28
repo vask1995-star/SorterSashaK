@@ -3,6 +3,7 @@ package engine
 import (
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -85,6 +86,26 @@ func (d *Dispatcher) lookupWell(well string) (string, bool) {
 	}
 	wellPath, ok := d.WellsMap[strings.ReplaceAll(well, "-", "")]
 	return wellPath, ok
+}
+
+// WellPath exposes well lookup for interactive quarantine resolution.
+func (d *Dispatcher) WellPath(well string) (string, bool) { return d.lookupWell(well) }
+
+// WellIDs lists unique scanned wells using their dashed display form.
+func (d *Dispatcher) WellIDs() []string {
+	byPath := make(map[string]string, len(d.WellsMap))
+	for id, path := range d.WellsMap {
+		current, ok := byPath[path]
+		if !ok || (!strings.Contains(current, "-") && strings.Contains(id, "-")) {
+			byPath[path] = id
+		}
+	}
+	ids := make([]string, 0, len(byPath))
+	for _, id := range byPath {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids
 }
 
 // ResolveWell resolves a well to its on-disk directory. When the exact well is

@@ -27,6 +27,7 @@ type Dispatcher struct {
 	WellsMap    map[string]string
 	PadsMap     map[string]string
 	SerialWells map[string]string
+	Undo        *UndoRecorder
 }
 
 func NewDispatcher(rules *models.RulesConfig) *Dispatcher {
@@ -129,7 +130,7 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 		}
 	}
 
-	res := models.DispatchResult{FileName: fileName, WellID: displayWellID(pad, well), Message: note}
+	res := models.DispatchResult{FileName: fileName, SourcePath: filePath, WellID: displayWellID(pad, well), Message: note}
 	if rule != nil && rule.ExtractToNamedSubfolder && inheritName == "" && parser.IsArchive(fileName) {
 		return d.processNamedArchive(filePath, incomingDir, pad, wellForLookup, sub, dryRun)
 	}
@@ -161,6 +162,7 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 		res.TargetPath = ResolveTargetFilename(fileName, destDir, autoNumber)
 	}
 	replacing := overwrite && pathExists(res.TargetPath)
+	backupPath := ""
 
 	if dryRun {
 		res.Status = statusDryRun
@@ -172,6 +174,14 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
+	}
+	if replacing && d.Undo != nil {
+		backup, err := d.Undo.Backup(res.TargetPath, filepath.Dir(filePath))
+		if err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
+		backupPath = backup
 	}
 	if replacing {
 		if err := overwriteFile(filePath, res.TargetPath); err != nil {
@@ -186,6 +196,9 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	res.Status = statusMoved
 	if isQuarantine {
 		res.Status = statusQuarantine
+	}
+	if d.Undo != nil {
+		d.Undo.Add(UndoRecord{Src: filePath, Dst: res.TargetPath, BackupPath: backupPath, Action: "move"})
 	}
 	return res
 }

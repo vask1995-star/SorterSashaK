@@ -42,6 +42,17 @@ func overwriteFile(src, dst string) error {
 	return moveFile(src, dst)
 }
 
+// MoveFile moves src to dst, creating the parent folder when needed.
+func MoveFile(src, dst string) error {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return moveFile(src, dst)
+}
+
 // moveToDuplicates parks a duplicate source file in <incomingDir>/_DUPLICATES,
 // replacing any same-named file already parked there.
 func moveToDuplicates(srcPath, incomingDir string) (string, error) {

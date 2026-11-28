@@ -11,7 +11,9 @@
     .\scripts\pack_release.ps1
 #>
 [CmdletBinding()]
-param()
+param(
+    [switch]$SkipBuild
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -20,6 +22,37 @@ $release = Join-Path $root 'release'
 $rarArchive = Join-Path $release 'DrillingDispatcher_update.rar'
 $zipArchive = Join-Path $release 'DrillingDispatcher_update.zip'
 $items = @('DrillingDispatcher.exe', 'rules.json')
+$exe = Join-Path $root 'DrillingDispatcher.exe'
+
+if (-not $SkipBuild) {
+    $go = 'C:\Program Files\Go\bin\go.exe'
+    if (-not (Test-Path -LiteralPath $go)) {
+        $cmd = Get-Command go -ErrorAction SilentlyContinue
+        if ($cmd) { $go = $cmd.Source }
+    }
+    if (-not (Test-Path -LiteralPath $go)) {
+        Write-Warning 'Go не найден — используется существующий DrillingDispatcher.exe'
+    }
+    else {
+        Push-Location -LiteralPath $root
+        try {
+            $hash = (& git rev-parse --short HEAD 2>$null)
+            if ($LASTEXITCODE -ne 0 -or -not $hash) { $hash = 'dev' }
+            $hash = ($hash -join '').Trim()
+            $buildTime = Get-Date -Format 'yyyy-MM-dd HH:mm'
+            $ldflags = '-H windowsgui -s -w -X drilling-dispatcher/internal/web.BuildVersion=' + $hash +
+                ' -X "drilling-dispatcher/internal/web.BuildTime=' + $buildTime + '"'
+            & $go build -trimpath -ldflags $ldflags -o $exe ./cmd/app
+            if ($LASTEXITCODE -ne 0) {
+                throw ("go build завершился с кодом {0}" -f $LASTEXITCODE)
+            }
+            Write-Host ("Build: {0} · {1}" -f $hash, $buildTime) -ForegroundColor Cyan
+        }
+        finally {
+            Pop-Location
+        }
+    }
+}
 
 if (-not (Test-Path -LiteralPath $release)) {
     New-Item -ItemType Directory -Path $release -Force | Out-Null

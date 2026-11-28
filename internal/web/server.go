@@ -23,6 +23,7 @@ type Server struct {
 	dispatcher   *engine.Dispatcher
 	rulesPath    string
 	settingsPath string
+	lastRunPath  string
 	settings     *models.AppSettings
 	rulesCount   int
 	wellsCount   int
@@ -38,6 +39,7 @@ func newAt(dir string) (*Server, error) {
 	srv := &Server{
 		rulesPath:    filepath.Join(dir, "rules.json"),
 		settingsPath: filepath.Join(dir, "settings.json"),
+		lastRunPath:  filepath.Join(dir, "last_run.json"),
 		shutdown:     make(chan struct{}),
 	}
 
@@ -68,6 +70,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/run", s.handleRun)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/outlook/fetch", s.handleOutlookFetch)
+	mux.HandleFunc("/api/undo", s.handleUndo)
+	mux.HandleFunc("/api/quarantine/resolve", s.handleQuarantineResolve)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
 	return mux
 }
@@ -76,11 +80,17 @@ func (s *Server) Handler() http.Handler {
 func (s *Server) ShutdownSignal() <-chan struct{} { return s.shutdown }
 
 type stateResponse struct {
-	Settings   *models.AppSettings `json:"settings"`
-	ActivePads []string            `json:"active_pads"`
-	WellsCount int                 `json:"wells_count"`
-	PadsCount  int                 `json:"pads_count"`
-	RulesCount int                 `json:"rules_count"`
+	Settings     *models.AppSettings   `json:"settings"`
+	ActivePads   []string              `json:"active_pads"`
+	Wells        []string              `json:"wells"`
+	Rules        []models.CategoryRule `json:"rules"`
+	WellsCount   int                   `json:"wells_count"`
+	PadsCount    int                   `json:"pads_count"`
+	RulesCount   int                   `json:"rules_count"`
+	BuildVersion string                `json:"build_version"`
+	BuildTime    string                `json:"build_time"`
+	CanUndo      bool                  `json:"can_undo"`
+	LastRunCount int                   `json:"last_run_count"`
 }
 
 type runRequest struct {
@@ -111,12 +121,24 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) state() stateResponse {
+	canUndo := false
+	lastRunCount := 0
+	if manifest, err := engine.LoadLastRun(s.lastRunPath); err == nil && manifest != nil {
+		lastRunCount = len(manifest.Records)
+		canUndo = lastRunCount > 0
+	}
 	return stateResponse{
-		Settings:   s.settings,
-		ActivePads: append([]string{}, s.dispatcher.Rules.ActivePads...),
-		WellsCount: s.wellsCount,
-		PadsCount:  s.padsCount,
-		RulesCount: s.rulesCount,
+		Settings:     s.settings,
+		ActivePads:   append([]string{}, s.dispatcher.Rules.ActivePads...),
+		Wells:        s.dispatcher.WellIDs(),
+		Rules:        append([]models.CategoryRule{}, s.dispatcher.Rules.CategoryRules...),
+		WellsCount:   s.wellsCount,
+		PadsCount:    s.padsCount,
+		RulesCount:   s.rulesCount,
+		BuildVersion: BuildVersion,
+		BuildTime:    BuildTime,
+		CanUndo:      canUndo,
+		LastRunCount: lastRunCount,
 	}
 }
 
@@ -168,9 +190,24 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 	s.wellsCount, s.padsCount = wells, pads
 
+	s.dispatcher.Undo = nil
+	if !req.DryRun {
+		s.dispatcher.Undo = engine.NewUndoRecorder()
+	}
+
 	results := s.dispatcher.ProcessBatch(req.IncomingDir, req.DryRun, nil)
 	if results == nil {
 		results = []models.DispatchResult{}
+	}
+	if !req.DryRun {
+		recorder := s.dispatcher.Undo
+		s.dispatcher.Undo = nil
+		if recorder != nil && len(recorder.Records) > 0 {
+			if err := engine.SaveLastRun(s.lastRunPath, recorder.Manifest()); err != nil {
+				writeError(w, http.StatusInternalServerError, err)
+				return
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, results)
 }
