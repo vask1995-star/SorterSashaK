@@ -10,7 +10,7 @@ func TestADIBitRecordsRouting(t *testing.T) {
 	d, wellsRoot, incoming := newWellSetup(t, "Well 154-05")
 	cases := []struct{ name, sub string }{
 		{"154-05-1_0400.adi", "400_Perform Services/01 DD/02 ADI"},
-		{"Russkoe 154 Bit_Records.xls", "400_Perform Services/01 DD/08 Bit records"},
+		{"Russkoe 154 Bit_Records.xls", "400_Perform Services/01 DD/09 Bit Reports"},
 	}
 	for _, tc := range cases {
 		res := d.ProcessFile(writeFileForTest(t, incoming, tc.name, "payload"), incoming, true)

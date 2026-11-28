@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-const auditSurvey = "400_Perform Services/01 DD/06 Survey"
+const auditSurvey = "400_Perform Services/01 DD/03 Survey"
 const auditChecklist = "400_Perform Services/01 DD/16 Cheklist & HMS"
 
 // TestAuditWellRunsRequiredAndConditional covers a complete 220.7 run: all
@@ -29,7 +29,7 @@ func TestAuditWellRunsRequiredAndConditional(t *testing.T) {
 	write(auditChecklist+"/400", "JSA-RUS-BUR-SD-001A.pdf")
 	write(auditChecklist+"/400", "JSA-RUS-BUR-SD-001B.pdf")
 	write(auditChecklist, "JSA-RUS-BUR-SD-003 Radiation.pdf")
-	write("400_Perform Services/01 DD/08 Bit records", "FO-RUS-BUR-SD-401.xlsx")
+	write("400_Perform Services/01 DD/09 Bit Reports", "FO-RUS-BUR-SD-401.xlsx")
 	write("600_Complete Reports/02 EOWR/2 - FINAL REPORT", "Russkoe 154-05 EOWR.doc")
 
 	audit := AuditWellRuns(wellDir, "154-05", nil)

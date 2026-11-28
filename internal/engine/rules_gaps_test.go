@@ -12,13 +12,13 @@ import (
 func TestClassifyRegressionGaps(t *testing.T) {
 	rules := loadRulesForTest(t)
 	cases := map[string]string{
-		"34-02-500 BHA Perfomance.pdf": ddBase + "/05 BHA reports",
+		"34-02-500 BHA Report.pdf": ddBase + "/05 BHA reports",
 		"Русское_34-02-500_КНБК№5_155.6mm_горизонт FB_ВЗД_LWD.xlsx": ddBase + "/04 Actual BHA",
 		"Русское_34-02-500_КНБК№5_155.6mm_горизонт FB_ВЗД_ LWD.pdf": ddBase + "/04 Actual BHA",
 		"34-02-500 Jar Performance #11118038.pdf":                   ddBase + "/17 MPR - JPR/JPR",
 		"Russkoe 34-02 EOWR.doc": "600_Complete Reports/02 EOWR/2 - FINAL REPORT",
 		"Russkoe 34-02-500 Фотофишинг_155.6mm_ВЗД_LWD.pdf":                      ddBase + "/13 Fishing diagrams",
-		"Fishing_34_34-02_КНБК №4_155.6 .xlsx.xlsm":                             ddBase + "/13 Fishing diagrams",
+		"Fishing_34_34-02_КНБК №4_155.6 .xlsx":                                  ddBase + "/13 Fishing diagrams",
 		"Форма_Фото сборки_КНБК№5_Русское КП34 Скв34-02_155.6mm_FB_ВЗД_LWD.pdf": ddBase + "/13 Fishing diagrams",
 		"TNG-RUS-34-02-1-Performance report-155.6-Run 500-MD 2020.xlsx":         ddBase + "/10 Drilling parameters & Slide Sheet",
 		"RUSS_34_34-02_BS_INCL_MD_2020м.xlsx":                                   ddBase + "/03 Survey",

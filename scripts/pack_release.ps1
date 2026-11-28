@@ -1,11 +1,13 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Упаковка DrillingDispatcher.exe и rules.json в release\DrillingDispatcher_update.rar.
+    Упаковка DrillingDispatcher.exe и rules.json в release\DrillingDispatcher_update.rar
+    и release\DrillingDispatcher_update.zip, с копией ZIP в папку обмена.
 
 .DESCRIPTION
-    Использует WinRAR (Rar.exe / WinRAR.exe), если он найден, иначе создаёт
-    release\DrillingDispatcher_update.zip через Compress-Archive.
+    Использует WinRAR (Rar.exe / WinRAR.exe), если он найден, и всегда создаёт
+    release\DrillingDispatcher_update.zip через Compress-Archive. При наличии
+    C:\Users\Lenovo2\YandexDisk\Obmennik ZIP копируется туда.
 
 .EXAMPLE
     .\scripts\pack_release.ps1
@@ -78,7 +80,9 @@ if (-not $rar) {
     if ($cmd) { $rar = $cmd.Source }
 }
 
-$archive = $zipArchive
+$sources = @($items | ForEach-Object { Join-Path $root $_ })
+Compress-Archive -LiteralPath $sources -DestinationPath $zipArchive -CompressionLevel Optimal -Force
+
 if ($rar) {
     Push-Location -LiteralPath $root
     try {
@@ -90,14 +94,23 @@ if ($rar) {
     finally {
         Pop-Location
     }
-    if (Test-Path -LiteralPath $rarArchive) { $archive = $rarArchive }
-    else { Write-Warning 'RAR не создан, переключаюсь на ZIP' }
+    if (-not (Test-Path -LiteralPath $rarArchive)) { Write-Warning 'RAR не создан, остаётся ZIP' }
 }
 
-if ($archive -eq $zipArchive) {
-    $sources = @($items | ForEach-Object { Join-Path $root $_ })
-    Compress-Archive -LiteralPath $sources -DestinationPath $zipArchive -CompressionLevel Optimal -Force
+$exchange = 'C:\Users\Lenovo2\YandexDisk\Obmennik'
+if (Test-Path -LiteralPath $exchange) {
+    $exchangeZip = Join-Path $exchange 'DrillingDispatcher_update.zip'
+    Copy-Item -LiteralPath $zipArchive -Destination $exchangeZip -Force
+    $exchangeMb = [math]::Round((Get-Item -LiteralPath $exchangeZip).Length / 1MB, 2)
+    Write-Host ("Exchange ZIP: {0} ({1} MB)" -f $exchangeZip, $exchangeMb) -ForegroundColor Green
+}
+else {
+    Write-Warning ("Папка обмена не найдена: {0} — ZIP не скопирован" -f $exchange)
 }
 
-$sizeMb = [math]::Round((Get-Item -LiteralPath $archive).Length / 1MB, 2)
-Write-Host ("Release: {0} ({1} MB)" -f $archive, $sizeMb) -ForegroundColor Green
+$zipMb = [math]::Round((Get-Item -LiteralPath $zipArchive).Length / 1MB, 2)
+Write-Host ("Release ZIP: {0} ({1} MB)" -f $zipArchive, $zipMb) -ForegroundColor Green
+if (Test-Path -LiteralPath $rarArchive) {
+    $sizeMb = [math]::Round((Get-Item -LiteralPath $rarArchive).Length / 1MB, 2)
+    Write-Host ("Release RAR: {0} ({1} MB)" -f $rarArchive, $sizeMb) -ForegroundColor Green
+}

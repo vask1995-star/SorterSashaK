@@ -102,7 +102,18 @@ func UndoLastRun(manifestPath string) ([]string, error) {
 	logs := make([]string, 0, len(manifest.Records))
 	for i := len(manifest.Records) - 1; i >= 0; i-- {
 		record := manifest.Records[i]
-		if record.Src == "" || record.Dst == "" {
+		if record.Dst == "" {
+			continue
+		}
+		if record.Src == "" {
+			if record.Action != "delete" {
+				continue
+			}
+			if err := os.Remove(record.Dst); err == nil {
+				logs = append(logs, "удалён распакованный файл: "+record.Dst)
+			} else if !os.IsNotExist(err) {
+				logs = append(logs, "ошибка удаления: "+record.Dst+": "+err.Error())
+			}
 			continue
 		}
 		if _, err := os.Stat(record.Dst); err != nil {

@@ -76,8 +76,28 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 }
 
 // ProcessFile classifies, resolves and (unless dryRun) moves a single file.
+// For field-report archives it returns the summary row; ProcessBatch emits the
+// individual per-file rows as well.
 func (d *Dispatcher) ProcessFile(filePath, incomingDir string, dryRun bool) models.DispatchResult {
-	return d.processFile(filePath, incomingDir, dryRun, "")
+	rows := d.processFileRows(filePath, incomingDir, dryRun, "")
+	if len(rows) == 0 {
+		return models.DispatchResult{FileName: filepath.Base(filePath), SourcePath: filePath, Status: statusError}
+	}
+	return rows[len(rows)-1]
+}
+
+// processFileRows expands field-report archives into per-file rows plus the
+// archive summary, while keeping ordinary files as a single result.
+func (d *Dispatcher) processFileRows(filePath, incomingDir string, dryRun bool, inheritName string) []models.DispatchResult {
+	name := filepath.Base(filePath)
+	if inheritName == "" && parser.IsArchive(name) {
+		_, _, _, deleteFile := ClassifyFileRule(name, d.Rules.CategoryRules)
+		rule := findRule(name, d.Rules.CategoryRules)
+		if !deleteFile && !(rule != nil && rule.ExtractToNamedSubfolder) && !isDedicatedArchiveRule(rule) {
+			return d.processArchiveFile(filePath, incomingDir, dryRun)
+		}
+	}
+	return []models.DispatchResult{d.processFile(filePath, incomingDir, dryRun, inheritName)}
 }
 
 // processFile routes one file; inheritName carries pad/well/run context from an
@@ -99,12 +119,6 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 
 	if deleteFile {
 		return deleteByRule(filePath, fileName, dryRun)
-	}
-	// Inventory-style rules own their archive layout, so they must be checked
-	// before the generic multi-file unpack can spread the entries per file.
-	if parser.IsArchive(fileName) && inheritName == "" &&
-		!(rule != nil && rule.ExtractToNamedSubfolder) && !isDedicatedArchiveRule(rule) {
-		return d.processArchiveFile(filePath, incomingDir, dryRun)
 	}
 	if pad == "" && well == "" {
 		pad, well = entityFromContent(filePath, d.Rules.ActivePads)
@@ -221,10 +235,11 @@ func (d *Dispatcher) ProcessBatch(incomingDir string, dryRun bool, onProgress fu
 
 	results := make([]models.DispatchResult, 0, len(files))
 	for idx, file := range files {
-		res := d.ProcessFile(file, incomingDir, dryRun)
-		results = append(results, res)
-		if onProgress != nil {
-			onProgress(idx+1, len(files), res)
+		for _, res := range d.processFileRows(file, incomingDir, dryRun, "") {
+			results = append(results, res)
+			if onProgress != nil {
+				onProgress(idx+1, len(files), res)
+			}
 		}
 	}
 	return results

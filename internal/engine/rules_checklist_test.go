@@ -10,8 +10,8 @@ import (
 func TestChecklistRoutingRules(t *testing.T) {
 	d, wellsRoot, incoming := newWellSetup(t, "Well 154-05")
 	cases := []struct{ name, sub string }{
-		{"154-05 FO-RUS-BUR-SD-401.xlsx", "400_Perform Services/01 DD/08 Bit records"},
-		{"Deviation_154-05_10м.xlsx", "400_Perform Services/01 DD/06 Survey"},
+		{"154-05 FO-RUS-BUR-SD-401.xlsx", "400_Perform Services/01 DD/09 Bit Reports"},
+		{"Deviation_154-05_10м.xlsx", "400_Perform Services/01 DD/03 Survey"},
 		{"SlideRotor_154-05.xlsx", "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet"},
 		{"154-05 CL-RUS-BUR-SD-DD401.pdf", "400_Perform Services/01 DD/16 Cheklist & HMS/400"},
 		{"154-05 CL-RUS-BUR-SD-MWD402.pdf", "400_Perform Services/01 DD/16 Cheklist & HMS/400"},
@@ -34,7 +34,7 @@ func TestChecklistRoutingRules(t *testing.T) {
 func TestBitRecordsOverwrite(t *testing.T) {
 	d, wellsRoot, incoming := newWellSetup(t, "Well 154-05")
 	const name = "Russkoe 154 Bit_Records.xlsx"
-	destDir := filepath.Join(wellsRoot, "Well 154-05", filepath.FromSlash("400_Perform Services/01 DD/08 Bit records"))
+	destDir := filepath.Join(wellsRoot, "Well 154-05", filepath.FromSlash("400_Perform Services/01 DD/09 Bit Reports"))
 	writeFileForTest(t, destDir, name, "old bits")
 	src := writeFileForTest(t, incoming, name, "new bits")
 

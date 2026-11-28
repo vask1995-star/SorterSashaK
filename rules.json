@@ -9,7 +9,7 @@
     },
     {
       "name": "Deviation",
-      "target_subfolder": "400_Perform Services/01 DD/06 Survey",
+      "target_subfolder": "400_Perform Services/01 DD/03 Survey",
       "keywords": ["deviation", "интерполяц"],
       "extensions": ["xlsx", "xls", "pdf"]
     },
@@ -59,6 +59,18 @@
       "extensions": ["msg", "pdf", "xlsx", "xlsm", "xls", "doc", "docx", "txt", "csv"]
     },
     {
+      "name": "JPR",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/JPR",
+      "keywords": ["jpr", "jar performance", "jar perf", "jar performance report", "jar_performance_report"],
+      "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
+      "name": "MPR",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/MPR",
+      "keywords": ["mpr", "motor performance report", "motor_performance_report"],
+      "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
       "name": "Drilling Parameters",
       "target_subfolder": "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
       "keywords": ["drilling parameters", "drilling_parameters", "drillingparameters", "_dsr", "dsr", "разница углов", "срезки с клина", "параметры бурения", "performance report", "perfomance report", "sliderotor", "slide rotor"],
@@ -68,7 +80,7 @@
       "name": "Cheklist & HMS",
       "target_subfolder": "400_Perform Services/01 DD/16 Cheklist & HMS",
       "run_subfolder": true,
-      "keywords": ["check list", "checklist", "cheklist", "hms", "cl-rus-bur", "jsa-rus-bur", "jsa-", "dd401", "mwd402", "001a", "001b", "003"],
+      "keywords": ["check list", "checklist", "cheklist", "hms", "qhse", "cl-rus-bur", "jsa-rus-bur", "jsa-", "dd401", "mwd402", "sd-001a", "sd-001b", "sd-003", "jsa-001a", "jsa-001b", "jsa-003"],
       "extensions": ["zip", "pdf", "xlsx", "xlsm", "xls", "doc", "docx"]
     },
     {
@@ -79,7 +91,7 @@
     },
     {
       "name": "Bit records",
-      "target_subfolder": "400_Perform Services/01 DD/08 Bit records",
+      "target_subfolder": "400_Perform Services/01 DD/09 Bit Reports",
       "keywords": ["bit_records", "bit records", "bit record", "долот", "fo-rus-bur-sd-401", "разбуриван"],
       "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx", "csv"],
       "overwrite": true
@@ -88,19 +100,19 @@
       "name": "Fishing",
       "target_subfolder": "400_Perform Services/01 DD/13 Fishing diagrams",
       "keywords": ["fishing", "ловвильн", "fish_", "фотофишинг", "фото сборки"],
-      "extensions": ["pdf", "docx", "xlsx", "xls", "xlsm"]
+      "extensions": ["pdf", "xlsx", "xls"]
     },
     {
       "name": "BHA Reports",
       "target_subfolder": "400_Perform Services/01 DD/05 BHA reports",
-      "keywords": ["bha report", "bha performance", "bha perfomance", "отчет кнбк", "отчёт кнбк"],
+      "keywords": ["bha report", "bha_report"],
       "extensions": []
     },
     {
       "name": "Actual BHA",
       "target_subfolder": "400_Perform Services/01 DD/04 Actual BHA",
-      "keywords": ["actual bha", "actual_bha", "фактический кнбк", "кнбк", "отход от клина"],
-      "extensions": ["xlsx", "xlsm", "xls", "pdf", "doc", "docx"]
+      "keywords": ["кнбк", "actual bha", "actual_bha", "схема кнбк"],
+      "extensions": ["xlsx", "xls", "xlsm", "pdf", "doc", "docx"]
     },
     {
       "name": "Tool Test",
@@ -229,18 +241,6 @@
       "target_subfolder": "400_Perform Services/01 DD/01 Morning reports DDR/DDR",
       "keywords": ["ddr", "daily drilling", "суточный рапорт", "утренний рапорт", "ср_ннб", "ср ннб"],
       "extensions": ["xlsx", "xlsm", "xls", "doc", "docx", "msg"]
-    },
-    {
-      "name": "JPR",
-      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/JPR",
-      "keywords": ["jpr", "jar performance", "jar perf"],
-      "extensions": ["pdf", "xlsx", "xls"]
-    },
-    {
-      "name": "MPR",
-      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/MPR",
-      "keywords": ["mpr"],
-      "extensions": ["pdf", "xlsx", "xls"]
     },
     {
       "name": "Assets",

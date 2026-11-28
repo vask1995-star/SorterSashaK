@@ -10,7 +10,60 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
+
+// cp866High maps OEM CP866 bytes 0x80..0xFF onto Unicode. Russian Windows
+// archivers often store names in CP866 without the UTF-8 flag.
+const cp866High = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ" +
+	"абвгдежзийклмноп" +
+	"░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧" +
+	"╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀" +
+	"рстуфхцчшщъыьэюя" +
+	"ЁёЄєЇїЎў°∙·√№¤■\u00a0"
+
+var cp866Table = []rune(cp866High)
+
+// DecodeZipEntryName converts a zip entry name into UTF-8. Entries without the
+// UTF-8 flag are decoded from OEM CP866 when they are not valid UTF-8.
+func DecodeZipEntryName(f *zip.File) string {
+	name := f.Name
+	if utf8.ValidString(name) && !f.NonUTF8 {
+		return name
+	}
+	raw := []byte(name)
+	out := make([]rune, 0, len(raw))
+	for _, b := range raw {
+		if b < 0x80 {
+			out = append(out, rune(b))
+			continue
+		}
+		out = append(out, cp866Table[b-0x80])
+	}
+	return string(out)
+}
+
+// ListArchiveEntries returns decoded file entry names without extracting.
+func ListArchiveEntries(src string) ([]string, error) {
+	if strings.ToLower(filepath.Ext(src)) != ".zip" {
+		return nil, fmt.Errorf("список файлов доступен только для .zip: %s", filepath.Base(src))
+	}
+	reader, err := zip.OpenReader(src)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.Close()
+
+	names := make([]string, 0, len(reader.File))
+	for _, entry := range reader.File {
+		name := strings.TrimSpace(filepath.ToSlash(DecodeZipEntryName(entry)))
+		if name == "" || strings.HasSuffix(name, "/") || strings.HasPrefix(filepath.Base(name), ".") {
+			continue
+		}
+		names = append(names, name)
+	}
+	return names, nil
+}
 
 // IsArchive reports whether the file is a multi-file archive Sorter can unpack.
 func IsArchive(name string) bool {
@@ -53,7 +106,7 @@ func extractZip(src, destDir string) error {
 		if entry.FileInfo().IsDir() {
 			continue
 		}
-		target, err := safeArchivePath(destDir, entry.Name)
+		target, err := safeArchivePath(destDir, DecodeZipEntryName(entry))
 		if err != nil {
 			return err
 		}

@@ -33,7 +33,7 @@ func TestXLSLastWellForPadRoutesBitRecords(t *testing.T) {
 
 	res := d.ProcessFile(src, incoming, true)
 	want := filepath.Join(wellsRoot, "Well 154-05",
-		filepath.FromSlash("400_Perform Services/01 DD/08 Bit records"), name)
+		filepath.FromSlash("400_Perform Services/01 DD/09 Bit Reports"), name)
 	if res.TargetPath != want {
 		t.Fatalf("target = %q, want %q (%s)", res.TargetPath, want, res.Message)
 	}

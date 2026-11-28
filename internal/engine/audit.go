@@ -54,21 +54,22 @@ func AuditWellRuns(wellDir, wellID string, queueFiles []string) WellAudit {
 	files := scanWellFiles(wellDir)
 	queueFiles = filterQueueForWell(queueFiles, wellID)
 	section := detectSection(files)
+	runSections := detectRunSections(files)
 	runs := detectRuns(wellDir)
 	audit := WellAudit{Pad: padOfWell(wellID), Well: wellID, Section: section, Runs: runs}
 	for _, run := range runs {
-		audit.Cards = append(audit.Cards, auditRun(run, section, files, queueFiles))
+		audit.Cards = append(audit.Cards, auditRun(run, section, files, queueFiles, runSections))
 	}
 	for _, spec := range auditWellItems {
-		audit.WellItems = append(audit.WellItems, evaluateItem(spec, "", section, files, queueFiles))
+		audit.WellItems = append(audit.WellItems, evaluateItem(spec, "", section, files, queueFiles, runSections))
 	}
 	return audit
 }
 
-func auditRun(run, section string, files []wellFile, queue []string) RunAudit {
+func auditRun(run, section string, files []wellFile, queue []string, runSections map[string]string) RunAudit {
 	card := RunAudit{Run: run, Section: section}
 	for _, spec := range auditChecklistItems {
-		item := evaluateItem(spec, run, section, files, queue)
+		item := evaluateItem(spec, run, section, files, queue, runSections)
 		if item.Required {
 			card.Required++
 			if item.Status == auditOK {
@@ -80,11 +81,11 @@ func auditRun(run, section string, files []wellFile, queue []string) RunAudit {
 	return card
 }
 
-func evaluateItem(spec auditItemSpec, run, section string, files []wellFile, queue []string) AuditItem {
+func evaluateItem(spec auditItemSpec, run, section string, files []wellFile, queue []string, runSections map[string]string) AuditItem {
 	required := itemRequired(spec, section)
 	item := AuditItem{Key: spec.Key, Label: spec.Label, Ext: strings.Join(spec.Exts, "/"),
 		Subfolder: spec.Subfolder, Required: required, Status: auditOptional}
-	if name := findItemFile(files, spec, run); name != "" {
+	if name := findItemFile(files, spec, run, runSections); name != "" {
 		item.Status, item.FileName = auditOK, name
 		return item
 	}
@@ -98,16 +99,38 @@ func evaluateItem(spec auditItemSpec, run, section string, files []wellFile, que
 	return item
 }
 
-func findItemFile(files []wellFile, spec auditItemSpec, run string) string {
+func findItemFile(files []wellFile, spec auditItemSpec, run string, runSections map[string]string) string {
 	dirs := []string{spec.Subfolder}
 	if spec.RunScoped && run != "" {
 		dirs = []string{spec.Subfolder + "/" + run, spec.Subfolder}
 	}
 	for _, dir := range dirs {
+		fallback := ""
 		for _, file := range files {
-			if strings.HasPrefix(file.rel, dir+"/") && matchesSpec(file, spec) {
-				return file.base
+			if !strings.HasPrefix(file.rel, dir+"/") || !matchesSpec(file, spec) {
+				continue
 			}
+			if fileRun := runOfName(file.base); fileRun != "" && run != "" {
+				if fileRun == run {
+					return file.base
+				}
+				continue
+			}
+			if section := sectionOfName(file.lower); section != "" && run != "" {
+				if runSections[run] == section {
+					return file.base
+				}
+				if fallback == "" {
+					fallback = file.base
+				}
+				continue
+			}
+			if fallback == "" {
+				fallback = file.base
+			}
+		}
+		if fallback != "" {
+			return fallback
 		}
 	}
 	return ""

@@ -21,12 +21,12 @@ func TestZipArchiveDispatchInheritsWellAndRun(t *testing.T) {
 	if res.Status != statusMoved {
 		t.Fatalf("status = %q, message = %q", res.Status, res.Message)
 	}
-	if !strings.Contains(res.Message, "Архив распакован") {
+	if !strings.Contains(res.Message, "Архив:") {
 		t.Errorf("message = %q, want archive summary", res.Message)
 	}
 
 	wellDir := filepath.Join(wellsRoot, "Well 154-05")
-	wantSurvey := filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/06 Survey"), "Deviation 10м.xlsx")
+	wantSurvey := filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/03 Survey"), "Deviation 10м.xlsx")
 	wantChecklist := filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/16 Cheklist & HMS/400"), "CL-RUS-BUR-SD-DD401.pdf")
 	for _, path := range []string{wantSurvey, wantChecklist} {
 		if !pathExists(path) {

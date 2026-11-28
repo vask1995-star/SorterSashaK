@@ -80,67 +80,145 @@ func isDedicatedArchiveRule(rule *models.CategoryRule) bool {
 }
 
 // processArchiveFile unpacks a field report archive into a temp folder, routes
-// every entry through the normal engine, then archives the source file.
-func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) models.DispatchResult {
+// every entry through the normal engine and returns one row per inner file plus
+// the archive summary as the final row.
+func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) []models.DispatchResult {
 	base := filepath.Base(src)
 	res := models.DispatchResult{FileName: base, SourcePath: src, WellID: "Архив"}
 	tmp, err := os.MkdirTemp("", "sorter-archive-")
 	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
-		return res
+		return []models.DispatchResult{res}
 	}
 	defer os.RemoveAll(tmp)
 
 	files, err := parser.ExtractArchive(src, tmp)
 	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
-		return res
+		return []models.DispatchResult{res}
 	}
+	inheritName := archiveInheritName(base, files, d.Rules.ActivePads)
 
-	inner := make([]models.DispatchResult, 0, len(files))
+	rows := make([]models.DispatchResult, 0, len(files)+1)
 	for _, file := range files {
 		if strings.HasPrefix(filepath.Base(file), ".") {
 			continue
 		}
-		inner = append(inner, d.processFile(file, incomingDir, dryRun, base))
+		start := d.undoLen()
+		var produced []models.DispatchResult
+		if d.isChecklistNestedArchive(file) {
+			produced = d.processNestedChecklistArchive(file, incomingDir, inheritName, dryRun)
+		} else {
+			produced = []models.DispatchResult{d.processFile(file, incomingDir, dryRun, inheritName)}
+		}
+		d.markArchiveArtifacts(start)
+		for _, row := range produced {
+			rows = append(rows, decorateArchiveRow(base, row))
+		}
 	}
-	res = archiveSummary(res, base, inner)
-	if len(inner) > 0 && inner[0].WellID != "" && inner[0].WellID != "Unknown" {
-		res.WellID = inner[0].WellID
-	}
+	res = archiveSummary(res, base, rows)
+	res.WellID = archiveWellID(rows)
 
 	destDir := filepath.Join(filepath.Dir(src), processedArchivesDir)
 	res.TargetPath = filepath.Join(destDir, base)
 	if dryRun {
 		res.Status = statusDryRun
-		return res
+		return append(rows, res)
 	}
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		res.Status, res.Message = statusError, err.Error()
-		return res
+		return append(rows, res)
 	}
 	if err := overwriteFile(src, res.TargetPath); err != nil {
 		res.Status, res.Message = statusError, err.Error()
-		return res
+		return append(rows, res)
 	}
 	res.Status = statusMoved
 	if d.Undo != nil {
 		d.Undo.Add(UndoRecord{Src: src, Dst: res.TargetPath, Action: "move"})
 	}
-	return res
+	return append(rows, res)
 }
 
-func archiveSummary(res models.DispatchResult, base string, inner []models.DispatchResult) models.DispatchResult {
-	routed, failed := 0, 0
-	for _, item := range inner {
-		switch item.Status {
-		case statusMoved, statusSkipped, statusQuarantine, statusDryRun:
+// archiveInheritName appends a sibling inner name when the archive itself has
+// no well ID, so orphan entries inherit "[217-07] Run 100" from their siblings.
+func archiveInheritName(base string, files []string, activePads []string) string {
+	if pad, well := parser.ExtractPadAndWell(base, activePads); well != "" || pad == "" {
+		return base
+	}
+	fallback := ""
+	for _, file := range files {
+		name := filepath.Base(file)
+		pad, well := parser.ExtractPadAndWell(name, activePads)
+		if well != "" {
+			return base + " " + name
+		}
+		if fallback == "" && pad != "" {
+			fallback = name
+		}
+	}
+	if fallback != "" {
+		return base + " " + fallback
+	}
+	return base
+}
+
+func archiveWellID(rows []models.DispatchResult) string {
+	for _, row := range rows {
+		if row.WellID != "" && row.WellID != "Архив" && row.WellID != "Unknown" {
+			return row.WellID
+		}
+	}
+	return "Архив"
+}
+
+func decorateArchiveRow(base string, row models.DispatchResult) models.DispatchResult {
+	row.FileName = base + " :: " + row.FileName
+	if row.TargetPath != "" && !strings.Contains(row.Message, row.TargetPath) {
+		row.Message = withNote(row.Message, "→ "+row.TargetPath)
+	}
+	return row
+}
+
+func (d *Dispatcher) undoLen() int {
+	if d.Undo == nil {
+		return 0
+	}
+	return len(d.Undo.Records)
+}
+
+// markArchiveArtifacts converts moves of extracted temp files into delete-on-
+// undo records so a rollback removes them instead of recreating temp paths.
+func (d *Dispatcher) markArchiveArtifacts(start int) {
+	if d.Undo == nil {
+		return
+	}
+	for i := start; i < len(d.Undo.Records); i++ {
+		d.Undo.Records[i].Src = ""
+		d.Undo.Records[i].Action = "delete"
+	}
+}
+
+func isQuarantineResult(item models.DispatchResult) bool {
+	return item.Status == statusQuarantine || strings.Contains(item.TargetPath, "_UNRESOLVED")
+}
+
+func archiveSummary(res models.DispatchResult, base string, rows []models.DispatchResult) models.DispatchResult {
+	routed, duplicates, quarantine, failed := 0, 0, 0, 0
+	for _, item := range rows {
+		switch {
+		case isQuarantineResult(item):
+			quarantine++
+		case item.Status == statusMoved || item.Status == statusDryRun:
 			routed++
-		case statusError:
+		case item.Status == statusSkipped || item.Status == statusDeleted:
+			duplicates++
+		case item.Status == statusError:
 			failed++
 		}
 	}
-	res.Message = fmt.Sprintf("[Архив распакован: %d файлов -> %d маршрутов", len(inner), routed)
+	res.Message = fmt.Sprintf("[Архив: %d файлов -> %d в Nextcloud, %d дубл., %d в карантин",
+		len(rows), routed, duplicates, quarantine)
 	if failed > 0 {
 		res.Message += fmt.Sprintf(", ошибок: %d", failed)
 	}

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"drilling-dispatcher/internal/parser"
 )
 
 // queueWellPattern finds pad-well tokens inside queued file names.
@@ -52,7 +54,7 @@ func zipEntryNames(path string) []string {
 
 	names := make([]string, 0, len(reader.File))
 	for _, entry := range reader.File {
-		name := strings.TrimSpace(filepath.ToSlash(entry.Name))
+		name := strings.TrimSpace(filepath.ToSlash(parser.DecodeZipEntryName(entry)))
 		if name == "" || strings.HasSuffix(name, "/") || strings.HasPrefix(filepath.Base(name), ".") {
 			continue
 		}
