@@ -217,3 +217,23 @@ func wellAuditItem(audit WellAudit, key string) AuditItem {
 	}
 	return AuditItem{}
 }
+
+// TestAuditNamedRunSubfolders covers "Run 100" / "Рейс 300" run folders.
+func TestAuditNamedRunSubfolders(t *testing.T) {
+	wellDir := t.TempDir()
+	write := func(sub string) {
+		writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash(sub)), "CL-RUS-BUR-SD-DD401.pdf", "payload")
+	}
+	for _, sub := range []string{auditChecklist + "/Run 100", auditChecklist + "/Run 200",
+		auditChecklist + "/Рейс 300", auditChecklist + "/Чек-листы 400"} {
+		write(sub)
+	}
+
+	audit := AuditWellRuns(wellDir, "154-05", nil)
+	for _, run := range []string{"100", "200", "300", "400"} {
+		card := auditCard(t, audit, run)
+		if item := auditItem(card, "dd401"); item.Status != auditOK {
+			t.Errorf("run %s: dd401 = %s / %q, want OK", run, item.Status, item.FileName)
+		}
+	}
+}

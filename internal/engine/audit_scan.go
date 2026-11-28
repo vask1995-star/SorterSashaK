@@ -13,11 +13,13 @@ type wellFile struct {
 	rel   string
 	base  string
 	lower string
+	run   string
 }
 
 var (
 	sectionPattern  = regexp.MustCompile(`(295[.,]3|220[.,]7|155[.,]6)`)
 	auditRunPattern = regexp.MustCompile(`(?i)(?:run|рейс)[._\s-]+(\d{2,4})`)
+	folderRunToken  = regexp.MustCompile(`(?:^|[^\d])([1-9]\d{2})(?:$|[^\d])`)
 )
 
 const auditPerformRoot = "400_Perform Services/01 DD"
@@ -38,11 +40,12 @@ var auditScanDirs = []string{
 	"600_Complete Reports/02 EOWR/2 - FINAL REPORT",
 }
 
-// scanWellFiles lists the canonical audit subfolders and one level of numeric
-// run folders. os.ReadDir only reads directory entries, so it stays fast on
-// Nextcloud virtual folders and skips missing paths immediately.
+// scanWellFiles lists files in the canonical audit subfolders, including any
+// named run subfolder (numeric, "Run 100", "Рейс 100", "Чек-листы 100") up to
+// two levels deep. os.ReadDir reads directory entries only, so it stays fast on
+// Nextcloud virtual folders and never walks the whole well tree.
 func scanWellFiles(root string) []wellFile {
-	files := make([]wellFile, 0, 48)
+	files := make([]wellFile, 0, 64)
 	for _, rel := range auditScanDirs {
 		files = append(files, readAuditDir(root, rel)...)
 	}
@@ -57,34 +60,78 @@ func readAuditDir(root, rel string) []wellFile {
 	files := make([]wellFile, 0, len(entries))
 	for _, entry := range entries {
 		child := rel + "/" + entry.Name()
-		if entry.IsDir() {
-			if isRunFolder(entry.Name()) {
-				files = append(files, readFlatDir(root, child)...)
-			}
+		if !entry.IsDir() {
+			files = append(files, newWellFile(child, entry.Name(), ""))
 			continue
 		}
-		files = append(files, newWellFile(child, entry.Name()))
+		files = append(files, readRunDir(root, child, entry.Name(), 1)...)
 	}
 	return files
 }
 
-func readFlatDir(root, rel string) []wellFile {
+// readRunDir collects files from a run-named subfolder and, one level deeper,
+// from nested folders that inherit the run token.
+func readRunDir(root, rel, folder string, depth int) []wellFile {
+	run := runFromFolder(folder)
 	entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(rel)))
 	if err != nil {
 		return nil
 	}
 	files := make([]wellFile, 0, len(entries))
 	for _, entry := range entries {
-		if entry.IsDir() {
+		child := rel + "/" + entry.Name()
+		if !entry.IsDir() {
+			if run != "" {
+				files = append(files, newWellFile(child, entry.Name(), run))
+			}
 			continue
 		}
-		files = append(files, newWellFile(rel+"/"+entry.Name(), entry.Name()))
+		if depth == 0 {
+			continue
+		}
+		childRun := runFromFolder(entry.Name())
+		if childRun == "" {
+			childRun = run
+		}
+		if childRun != "" {
+			files = append(files, readRunDir(root, child, entry.Name(), depth-1)...)
+		}
 	}
 	return files
 }
 
-func newWellFile(rel, base string) wellFile {
-	return wellFile{rel: rel, base: base, lower: strings.ToLower(rel)}
+func newWellFile(rel, base, run string) wellFile {
+	return wellFile{rel: rel, base: base, lower: strings.ToLower(rel), run: run}
+}
+
+// runFromFolder extracts a run from folder names like "100", "Run 100",
+// "Рейс-300" or "Чек-листы 400".
+func runFromFolder(name string) string {
+	lower := strings.ToLower(strings.TrimSpace(name))
+	if match := auditRunPattern.FindStringSubmatch(lower); match != nil {
+		return match[1]
+	}
+	if match := gluedRunPattern.FindStringSubmatch(lower); match != nil {
+		return match[1]
+	}
+	if match := folderRunToken.FindStringSubmatch(name); match != nil {
+		return match[1]
+	}
+	if numericRunFolder(name) {
+		return name
+	}
+	return ""
+}
+
+// numericRunFolder accepts "5"/"99"/"400" but rejects 4-digit years like 2026.
+func numericRunFolder(name string) bool {
+	if len(name) < 2 || len(name) > 4 {
+		return false
+	}
+	if _, err := strconv.Atoi(name); err != nil {
+		return false
+	}
+	return len(name) < 4 || (!strings.HasPrefix(name, "19") && !strings.HasPrefix(name, "20"))
 }
 
 func detectSection(files []wellFile) string {
@@ -103,27 +150,14 @@ func detectSection(files []wellFile) string {
 	return best
 }
 
-func detectRuns(root string) []string {
+func detectRuns(files []wellFile) []string {
 	seen := map[string]struct{}{}
-	for _, rel := range auditScanDirs {
-		entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(rel)))
-		if err != nil {
-			continue
+	for _, file := range files {
+		if file.run != "" {
+			seen[file.run] = struct{}{}
 		}
-		for _, entry := range entries {
-			name := entry.Name()
-			if entry.IsDir() {
-				if isRunFolder(name) {
-					seen[name] = struct{}{}
-				}
-				continue
-			}
-			if run := auditRunPattern.FindStringSubmatch(name); run != nil {
-				seen[run[1]] = struct{}{}
-			}
-			if match := gluedRunPattern.FindStringSubmatch(name); match != nil {
-				seen[match[1]] = struct{}{}
-			}
+		if run := runOfName(file.base); run != "" {
+			seen[run] = struct{}{}
 		}
 	}
 	runs := make([]string, 0, len(seen))

@@ -55,7 +55,7 @@ func AuditWellRuns(wellDir, wellID string, queueFiles []string) WellAudit {
 	queueFiles = filterQueueForWell(queueFiles, wellID)
 	section := detectSection(files)
 	runSections := detectRunSections(files)
-	runs := detectRuns(wellDir)
+	runs := detectRuns(files)
 	audit := WellAudit{Pad: padOfWell(wellID), Well: wellID, Section: section, Runs: runs}
 	for _, run := range runs {
 		audit.Cards = append(audit.Cards, auditRun(run, section, files, queueFiles, runSections))
@@ -100,40 +100,38 @@ func evaluateItem(spec auditItemSpec, run, section string, files []wellFile, que
 }
 
 func findItemFile(files []wellFile, spec auditItemSpec, run string, runSections map[string]string) string {
-	dirs := []string{spec.Subfolder}
-	if spec.RunScoped && run != "" {
-		dirs = []string{spec.Subfolder + "/" + run, spec.Subfolder}
-	}
-	for _, dir := range dirs {
-		fallback := ""
-		for _, file := range files {
-			if !strings.HasPrefix(file.rel, dir+"/") || !matchesSpec(file, spec) {
-				continue
+	fallback := ""
+	for _, file := range files {
+		if !strings.HasPrefix(file.rel, spec.Subfolder+"/") || !matchesSpec(file, spec) {
+			continue
+		}
+		fileRun := file.run
+		if fileRun == "" {
+			fileRun = runOfName(file.base)
+		}
+		if run == "" {
+			return file.base
+		}
+		if fileRun != "" {
+			if fileRun == run {
+				return file.base
 			}
-			if fileRun := runOfName(file.base); fileRun != "" && run != "" {
-				if fileRun == run {
-					return file.base
-				}
-				continue
-			}
-			if section := sectionOfName(file.lower); section != "" && run != "" {
-				if runSections[run] == section {
-					return file.base
-				}
-				if fallback == "" {
-					fallback = file.base
-				}
-				continue
+			continue
+		}
+		if section := sectionOfName(file.lower); section != "" {
+			if runSections[run] == section {
+				return file.base
 			}
 			if fallback == "" {
 				fallback = file.base
 			}
+			continue
 		}
-		if fallback != "" {
-			return fallback
+		if fallback == "" {
+			fallback = file.base
 		}
 	}
-	return ""
+	return fallback
 }
 
 func findInQueue(queue []string, spec auditItemSpec) string {

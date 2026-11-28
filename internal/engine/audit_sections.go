@@ -61,7 +61,10 @@ func runFolderFromRel(rel string) string {
 func detectRunSections(files []wellFile) map[string]string {
 	sections := make(map[string]string, len(files))
 	for _, file := range files {
-		run := runOfName(file.base)
+		run := file.run
+		if run == "" {
+			run = runOfName(file.base)
+		}
 		if run == "" {
 			run = runFolderFromRel(file.rel)
 		}
