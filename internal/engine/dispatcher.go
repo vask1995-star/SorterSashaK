@@ -131,10 +131,11 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	}
 
 	res := models.DispatchResult{FileName: fileName, SourcePath: filePath, WellID: displayWellID(pad, well), Message: note}
-	if rule != nil && rule.ExtractToNamedSubfolder && inheritName == "" && parser.IsArchive(fileName) {
+	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
+	if rule != nil && rule.ExtractToNamedSubfolder && inheritName == "" &&
+		parser.IsArchive(fileName) && !isQuarantine {
 		return d.processNamedArchive(filePath, incomingDir, pad, wellForLookup, sub, dryRun)
 	}
-	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
 	if rule != nil && rule.ExtractMsgAttachments && strings.EqualFold(filepath.Ext(fileName), ".msg") {
 		return d.extractMSGAttachments(filePath, destDir, overwrite, dryRun, res)
 	}

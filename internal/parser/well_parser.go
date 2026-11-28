@@ -32,6 +32,12 @@ var (
 	// as a bare pad when pad 25 is active.
 	leadingYearDate = regexp.MustCompile(`^20\d{2}[._-](0[1-9]|1[0-2])[._-](0[1-9]|[12]\d|3[01])[._-]+`)
 	leadingDayDate  = regexp.MustCompile(`^(0[1-9]|[12]\d|3[01])[._-](0[1-9]|1[0-2])[._-]\d{2,4}[._-]+`)
+	// fullYearDate removes DD.MM.YYYY / YYYY.MM.DD anywhere, including dates
+	// glued to trailing "=" or other punctuation, before wells are matched.
+	fullYearDate = regexp.MustCompile(`(^|[^\p{L}\p{N}])(?:` +
+		`(?:0[1-9]|[12]\d|3[01])[._-](?:0[1-9]|1[0-2])[._-](?:19|20)\d{2}` +
+		`|(?:19|20)\d{2}[._-](?:0[1-9]|1[0-2])[._-](?:0[1-9]|[12]\d|3[01])` +
+		`)($|[^\p{L}\p{N}])`)
 	textDatePattern = regexp.MustCompile(`(?i)[._\-\s]+\d{1,2}[._\-\s]+` +
 		`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec` +
 		`|янв|фев|мар|апр|май|мая|июн|июл|авг|сен|окт|ноя|дек)[a-zа-я]*[._\-\s]+\d{2,4}$`)
@@ -166,6 +172,7 @@ func normalizeName(filename string) string {
 	for changed := true; changed; {
 		trimmed := leadingYearDate.ReplaceAllString(name, "")
 		trimmed = leadingDayDate.ReplaceAllString(trimmed, "")
+		trimmed = fullYearDate.ReplaceAllString(trimmed, "$1$2")
 		trimmed = twoDigitYearDate.ReplaceAllString(trimmed, "$1-$2")
 		trimmed = dottedPattern.ReplaceAllString(trimmed, "")
 		trimmed = dottedYearSuffix.ReplaceAllString(trimmed, "")

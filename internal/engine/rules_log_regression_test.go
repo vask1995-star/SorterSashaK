@@ -48,6 +48,68 @@ func TestInventoryArchiveUsesNamedSubfolder(t *testing.T) {
 	}
 }
 
+// TestInventoryArchiveStripsFullDateAndTrailingEquals reproduces the
+// "25-27.11.2026=" archive: the full date must be removed before pad/well
+// matching, and the trailing "=" must not leak into the target folder name.
+func TestInventoryArchiveStripsFullDateAndTrailingEquals(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 25-08", "Well 25-09")
+	const name = "=WS_#10599747-Inventory-Русское-25-27.11.2026=.zip"
+	src := writeZipForTest(t, incoming, name, map[string]string{"report.xlsx": "xlsx"})
+	sub := "400_Perform Services/02 MWD/10 Inventory/Inventory-Русское-25-27.11.2026"
+	want := filepath.Join(wellsRoot, "Well 25-09", filepath.FromSlash(sub))
+
+	dry := d.ProcessFile(src, incoming, true)
+	if dry.Status != statusDryRun || !strings.Contains(dry.Message, want) {
+		t.Fatalf("dry-run = %q / %q, want route %q", dry.Status, dry.Message, want)
+	}
+	if dry.WellID != "Куст 25 -> Последняя скв" {
+		t.Errorf("well = %q, want pad 25 latest-well fallback", dry.WellID)
+	}
+	if strings.Contains(dry.Message, want+"=") || pathExists(want+"=") {
+		t.Errorf("trailing '=' leaked into folder: %q", dry.Message)
+	}
+
+	live := d.ProcessFile(src, incoming, false)
+	if live.Status != statusMoved {
+		t.Fatalf("live = %q / %q", live.Status, live.Message)
+	}
+	if _, err := os.Stat(want); err != nil {
+		t.Errorf("live did not unpack into %q: %v (%s)", want, err, live.Message)
+	}
+}
+
+// TestInventoryArchiveQuarantinesUnresolvedWell keeps an archive intact under
+// _UNRESOLVED/WELL_NOT_FOUND_ON_DISK and never unpacks it when the well is
+// absent from disk.
+func TestInventoryArchiveQuarantinesUnresolvedWell(t *testing.T) {
+	d, _, incoming := newWellSetup(t, "Well 25-08", "Well 25-09")
+	d.Rules.ActivePads = append(d.Rules.ActivePads, "999")
+	const name = "=WS_#10599747-Inventory-Русское_999-99 27.11.2026.zip"
+	src := writeZipForTest(t, incoming, name, map[string]string{"report.xlsx": "xlsx"})
+	wantDir := filepath.Join(incoming, "_UNRESOLVED", "WELL_NOT_FOUND_ON_DISK", "WELL_999-99")
+
+	dry := d.ProcessFile(src, incoming, true)
+	if dry.Status != statusDryRun || filepath.Dir(dry.TargetPath) != wantDir {
+		t.Fatalf("dry-run = %q / %q, target dir %q, want %q",
+			dry.Status, dry.Message, filepath.Dir(dry.TargetPath), wantDir)
+	}
+
+	live := d.ProcessFile(src, incoming, false)
+	if live.Status != statusQuarantine || filepath.Dir(live.TargetPath) != wantDir {
+		t.Fatalf("live = %q / %q, target dir %q, want quarantine in %q",
+			live.Status, live.Message, filepath.Dir(live.TargetPath), wantDir)
+	}
+	if _, err := os.Stat(filepath.Join(wantDir, name)); err != nil {
+		t.Errorf("archive was not kept intact: %v (%s)", err, live.Message)
+	}
+	if pathExists(filepath.Join(wantDir, "report.xlsx")) {
+		t.Errorf("unresolved archive was unpacked into %q", wantDir)
+	}
+	if pathExists(filepath.Join(incoming, processedArchivesDir)) {
+		t.Errorf("unresolved archive was moved to %q", processedArchivesDir)
+	}
+}
+
 // TestCyrillicSectionInParentheses covers RE2 \b failing on "166-07Б(Транспорт)".
 func TestCyrillicSectionInParentheses(t *testing.T) {
 	d, wellsRoot, incoming := newWellSetup(t, "Well 166-07Б")

@@ -21,6 +21,7 @@ var wsArchivePrefix = regexp.MustCompile(`(?i)^=WS_#\d+-`)
 func cleanArchiveName(name string) string {
 	base := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
 	cleaned := strings.TrimSpace(wsArchivePrefix.ReplaceAllString(base, ""))
+	cleaned = strings.TrimSpace(strings.TrimRight(cleaned, "="))
 	if cleaned == "" {
 		return base
 	}
