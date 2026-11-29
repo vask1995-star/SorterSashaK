@@ -23,7 +23,7 @@ func TestClassifyRegressionGaps(t *testing.T) {
 		"TNG-RUS-34-02-1-Performance report-155.6-Run 500-MD 2020.xlsx":         ddBase + "/10 Drilling parameters & Slide Sheet",
 		"RUSS_34_34-02_BS_INCL_MD_2020м.xlsx":                                   ddBase + "/03 Survey",
 		"Russkoe_Pad 34_Well 34-02_Reliability Data Sheet.xls":                  mwdBase + "/08 Reliability Export & Sheet",
-		"Наработка ДР3-120 №250-100012241_.pdf":                                 ddBase + "/17 MPR - JPR/Наработка ВЗД",
+		"Наработка ДР3-120 №250-100012241_.pdf":                                 ddBase + "/17 MPR - JPR",
 	}
 
 	for name, want := range cases {
@@ -65,7 +65,7 @@ func TestSerialLookupResolvesWell(t *testing.T) {
 		sibling = "34-02-500 MPR #250_100012241.pdf"
 		note    = "[Серийник 250-100012241 -> Скв 34-02]"
 	)
-	wantDir := filepath.Join(ddBase, "17 MPR - JPR", "Наработка ВЗД")
+	wantDir := filepath.Join(ddBase, "17 MPR - JPR")
 
 	t.Run("incoming sibling", func(t *testing.T) {
 		d, wellDir, incoming := newSerialSetup(t)

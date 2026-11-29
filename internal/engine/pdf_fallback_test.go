@@ -34,7 +34,7 @@ func TestPDFContentFallbackResolvesWell(t *testing.T) {
 		t.Errorf("WellID = %q, want %q", res.WellID, "34-02")
 	}
 	wantDir := filepath.Join(wells, "Well 34-02",
-		filepath.FromSlash(ddBase+"/17 MPR - JPR/Наработка ВЗД"))
+		filepath.FromSlash(ddBase+"/17 MPR - JPR"))
 	if got := filepath.Dir(res.TargetPath); got != wantDir {
 		t.Errorf("target dir = %q, want %q", got, wantDir)
 	}

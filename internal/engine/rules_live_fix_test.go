@@ -2,7 +2,6 @@ package engine
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -136,8 +135,8 @@ func TestParamReportsRouteToInsiteReport(t *testing.T) {
 	}
 }
 
-// TestMVRWearRoutesToMPRJPR files "Наработка МВР" reports into 17 MPR - JPR
-// while leaving ДРЗ / Reamer wear reports in the Reliability folder.
+// TestMVRWearRoutesToMPRJPR files "Наработка МВР" and other Наработка reports
+// into 17 MPR - JPR.
 func TestMVRWearRoutesToMPRJPR(t *testing.T) {
 	d, wellsRoot, incoming := newWellSetup(t, "Well 131-02")
 	const name = "Russkoe 131-02-200 Наработка МВР-176Т(Титан) №Т19.М183 - 100025077.pdf"
@@ -156,8 +155,8 @@ func TestMVRWearRoutesToMPRJPR(t *testing.T) {
 	rules := loadRulesForTest(t)
 	for _, other := range []string{"Наработка_ДРЗ.xlsx", "Наработка_Reamer.xlsx"} {
 		sub, _, _ := ClassifyFile(other, rules.CategoryRules)
-		if !strings.HasPrefix(sub, "400_Perform Services/02 MWD/08 Reliability Export & Sheet") {
-			t.Errorf("%s: subfolder = %q, want Reliability Export & Sheet", other, sub)
+		if sub != "400_Perform Services/01 DD/17 MPR - JPR" {
+			t.Errorf("%s: subfolder = %q, want 17 MPR - JPR", other, sub)
 		}
 	}
 }

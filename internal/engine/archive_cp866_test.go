@@ -117,7 +117,7 @@ func TestFieldArchivePerFileRowsCP866(t *testing.T) {
 		"Russkoe_217-07_КНБК №2_295.3mm_кондуктор_ЕМ.xlsx":                         dd + "/04 Actual BHA",
 		"Russkoe 217-07-100 Motor Performance Report.pdf":                          dd + "/17 MPR - JPR/MPR",
 		"Russkoe 217-07-100 Fishing_КНБК№2_295.3mm_кондуктор_ВЗД_ЕМ.xlsx":          dd + "/13 Fishing diagrams",
-		"Russkoe 217-07-100 Наработка ДР-240 М 34.64_OK_sn_2504_003_100655144.pdf": dd + "/17 MPR - JPR/Наработка ВЗД",
+		"Russkoe 217-07-100 Наработка ДР-240 М 34.64_OK_sn_2504_003_100655144.pdf": dd + "/17 MPR - JPR",
 		"Russkoe 217-07-100 Bit_Records.xlsx":                                      dd + "/09 Bit Reports",
 	}
 	for base, sub := range want {

@@ -33,23 +33,10 @@
       "extensions": ["zip", "rar"]
     },
     {
-      "name": "Наработка ВЗД",
-      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/Наработка ВЗД",
-      "keywords": ["наработка др", "наработка взд", "наработка дв"],
-      "extensions": ["pdf", "xlsx", "xls"]
-    },
-    {
       "name": "MPR - JPR (Наработка МВР)",
       "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR",
       "keywords": ["наработка мвр", "наработка_мвр"],
       "extensions": ["pdf", "xlsx", "xls", "doc", "docx"]
-    },
-    {
-      "name": "Reliability Export & Sheet",
-      "target_subfolder": "400_Perform Services/02 MWD/08 Reliability Export & Sheet",
-      "keywords": ["reliability", "наработка", "insite_ni", "insite_"],
-      "extensions": ["zip", "xlsx", "xlsm", "xls", "csv", "pdf", "doc", "docx", "msg"],
-      "extract_msg_attachments": true
     },
     {
       "name": "Insite Read Parametr Report",
@@ -69,6 +56,19 @@
       "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR/MPR",
       "keywords": ["mpr", "motor performance report", "motor_performance_report"],
       "extensions": ["pdf", "xlsx", "xls"]
+    },
+    {
+      "name": "MPR - JPR (Наработка)",
+      "target_subfolder": "400_Perform Services/01 DD/17 MPR - JPR",
+      "keywords": ["наработка", "narabotka"],
+      "extensions": ["pdf", "xlsx", "xls", "xlsm", "doc", "docx"]
+    },
+    {
+      "name": "Reliability Export & Sheet",
+      "target_subfolder": "400_Perform Services/02 MWD/08 Reliability Export & Sheet",
+      "keywords": ["reliability", "insite_ni", "insite_"],
+      "extensions": ["zip", "xlsx", "xlsm", "xls", "csv", "pdf", "doc", "docx", "msg"],
+      "extract_msg_attachments": true
     },
     {
       "name": "Drilling Parameters",

@@ -138,3 +138,30 @@ func TestTwoDigitYearDateDoesNotCreateWell(t *testing.T) {
 		t.Errorf("well = %q, want pad 118 fallback", res.WellID)
 	}
 }
+
+// TestNarabotkaRoutesToMPRJPR keeps Наработка reports in 01 DD/17 MPR - JPR;
+// only "Reliability Data Sheet" files stay in the Reliability export folder.
+func TestNarabotkaRoutesToMPRJPR(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 118-04", "Well 217-06", "Well 217-07")
+	const mprJPR = "400_Perform Services/01 DD/17 MPR - JPR"
+	const reliability = "400_Perform Services/02 MWD/08 Reliability Export & Sheet"
+	cases := []struct{ name, want string }{
+		{"Russkoe 118-04-200 Наработка SM-700.7859 (ВНИИБТ)_57 - 100027225.pdf", mprJPR},
+		{"Russkoe 217-07-100 Наработка ДР-240 М 34.64_OK_sn_2504_003_100655144.pdf", mprJPR},
+		{"Reliability Data Sheet_Russkoe_Pad 217_Well 217-06.xls", reliability},
+	}
+	for _, tc := range cases {
+		src := writeFileForTest(t, incoming, tc.name, "payload")
+		res := d.ProcessFile(src, incoming, true)
+		if res.Status != statusDryRun {
+			t.Errorf("%s: status = %q, want dry-run (%s)", tc.name, res.Status, res.Message)
+		}
+		dir := filepath.Clean(filepath.Dir(res.TargetPath))
+		if want := filepath.FromSlash(tc.want); !strings.HasSuffix(dir, want) {
+			t.Errorf("%s: dir = %q, want suffix %q (%s)", tc.name, dir, want, res.Message)
+		}
+		if !strings.HasPrefix(dir, filepath.Clean(wellsRoot)) {
+			t.Errorf("%s: target %q outside wells root %q", tc.name, dir, wellsRoot)
+		}
+	}
+}
