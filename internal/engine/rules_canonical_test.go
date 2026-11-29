@@ -55,6 +55,7 @@ var canonicalWellTree = []string{
 	ddRoot400 + "01 DD/19 E-mails",
 	ddRoot400 + "02 MWD/01 Morning Reports",
 	ddRoot400 + "02 MWD/02 TFO/{run}",
+	ddRoot400 + "02 MWD/02 TFO/Well info",
 	ddRoot400 + "02 MWD/03 WinPul_Critical velocity calc/{run}",
 	ddRoot400 + "02 MWD/04 Tool Test/{run}",
 	ddRoot400 + "02 MWD/06 Insite Read_Parametr report",

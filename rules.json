@@ -179,6 +179,12 @@
       "extensions": []
     },
     {
+      "name": "Well Info",
+      "target_subfolder": "400_Perform Services/02 MWD/02 TFO/Well info",
+      "keywords": ["well info", "well_info", "wellinfo"],
+      "extensions": ["msg", "pdf", "xlsx", "xls", "xlsm", "doc", "docx"]
+    },
+    {
       "name": "TFO",
       "target_subfolder": "400_Perform Services/02 MWD/02 TFO/{run}",
       "run_subfolder": true,

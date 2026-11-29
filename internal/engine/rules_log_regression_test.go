@@ -165,3 +165,22 @@ func TestNarabotkaRoutesToMPRJPR(t *testing.T) {
 		}
 	}
 }
+
+// TestWellInfoRoutesToTFOWellInfo keeps "Well Info" messages in the TFO
+// Well info folder instead of a numbered run bucket.
+func TestWellInfoRoutesToTFOWellInfo(t *testing.T) {
+	d, wellsRoot, incoming := newWellSetup(t, "Well 154-06")
+	const name = "1 Русское 154_154-06_Well Info.msg"
+	res := d.ProcessFile(writeFileForTest(t, incoming, name, "payload"), incoming, true)
+	if res.Status != statusDryRun {
+		t.Fatalf("status = %q, message = %q", res.Status, res.Message)
+	}
+	want := filepath.Join(wellsRoot, "Well 154-06",
+		filepath.FromSlash("400_Perform Services/02 MWD/02 TFO/Well info"))
+	if got := filepath.Dir(res.TargetPath); got != want {
+		t.Errorf("target dir = %q, want %q (%s)", got, want, res.Message)
+	}
+	if !strings.Contains(res.WellID, "154-06") {
+		t.Errorf("well = %q, want 154-06", res.WellID)
+	}
+}
