@@ -63,13 +63,19 @@ func TestDuplicateTargetNameSkipped(t *testing.T) {
 			if res = d.ProcessFile(src, incoming, false); res.Status != statusSkipped {
 				t.Fatalf("second live = %q / %q", res.Status, res.Message)
 			}
-			assertParkedDuplicate(t, src, filepath.Join(dupDir, c.name), "second duplicate payload")
+			ext := filepath.Ext(c.name)
+			stem := strings.TrimSuffix(c.name, ext)
+			secondParked := filepath.Join(dupDir, stem+"_copy1"+ext)
+			assertParkedDuplicate(t, src, secondParked, "second duplicate payload")
+			if got := readContent(t, filepath.Join(dupDir, c.name)); got != "different MAPI payload" {
+				t.Errorf("first parked duplicate overwritten: %q", got)
+			}
 			entries, err := os.ReadDir(dupDir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(entries) != 1 || entries[0].Name() != c.name {
-				t.Errorf("_DUPLICATES entries = %v, want only %q", entryNames(entries), c.name)
+			if len(entries) != 2 {
+				t.Errorf("_DUPLICATES entries = %v, want 2 preserved duplicates", entryNames(entries))
 			}
 
 			destEntries, err := os.ReadDir(destDir)

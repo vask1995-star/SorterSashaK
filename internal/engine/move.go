@@ -130,7 +130,9 @@ func swapTempIntoTarget(tmpName, dst string, ops fsMoveOps) error {
 		return err
 	}
 	if err := ops.rename(tmpName, dst); err != nil {
-		_ = ops.rename(bakName, dst)
+		if restoreErr := ops.rename(bakName, dst); restoreErr != nil {
+			return errors.Join(err, fmt.Errorf("restore backup %s: %w", bakName, restoreErr))
+		}
 		return err
 	}
 	_ = ops.remove(bakName)
@@ -175,17 +177,24 @@ func MoveFile(src, dst string) error {
 	return moveFile(src, dst)
 }
 
-// moveToDuplicates parks a duplicate source file in <incomingDir>/_DUPLICATES.
+// moveToDuplicates parks a duplicate source file in <incomingDir>/_DUPLICATES
+// without overwriting existing parked copies that have different contents.
 func moveToDuplicates(srcPath, incomingDir string) (string, error) {
 	dupDir := filepath.Join(incomingDir, "_DUPLICATES")
 	if _, err := SafeMkdirAll(incomingDir, dupDir); err != nil {
 		return "", err
 	}
-	destPath := filepath.Join(dupDir, filepath.Base(srcPath))
+	base := filepath.Base(srcPath)
+	destPath := filepath.Join(dupDir, base)
+	if _, err := os.Lstat(destPath); err == nil {
+		destPath = ResolveTargetFilename(base, dupDir, false)
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
 	if _, err := ValidatePathWithinRoot(incomingDir, destPath, false); err != nil {
 		return "", err
 	}
-	if err := overwriteFile(srcPath, destPath); err != nil {
+	if err := moveFile(srcPath, destPath); err != nil {
 		return "", err
 	}
 	return destPath, nil

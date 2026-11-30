@@ -17,20 +17,19 @@ const processedArchivesDir = "_PROCESSED_ARCHIVES"
 // wsArchivePrefix strips the Outlook "=WS_#<id>-" prefix from archive names.
 var wsArchivePrefix = regexp.MustCompile(`(?i)^=WS_#\d+-`)
 
-// cleanArchiveName derives the target subfolder from an archive filename.
+// cleanArchiveName derives a safe target subfolder from an archive filename.
 func cleanArchiveName(name string) string {
 	base := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
 	cleaned := strings.TrimSpace(wsArchivePrefix.ReplaceAllString(base, ""))
 	cleaned = strings.TrimSpace(strings.TrimRight(cleaned, "="))
-	if cleaned == "" {
-		return base
+	if cleaned == "" || ValidateSafeSegment(cleaned) != nil {
+		return ""
 	}
 	return cleaned
 }
 
-// processNamedArchive unpacks an inventory archive straight into
-// <target>/<cleanName>/ without re-routing the entries individually, then
-// archives the source file next to the incoming folder.
+// processNamedArchive unpacks an inventory archive via an isolated staging dir into
+// <target>/<cleanName>/ without silently overwriting existing files.
 func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string, dryRun bool) models.DispatchResult {
 	base := filepath.Base(src)
 	res := models.DispatchResult{FileName: base, SourcePath: src, WellID: displayWellID(pad, well)}
@@ -41,7 +40,7 @@ func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string
 	}
 	cleanName := cleanArchiveName(base)
 	if err := ValidateSafeSegment(cleanName); err != nil {
-		res.Status, res.Message = statusError, err.Error()
+		res.Status, res.Message = statusError, fmt.Errorf("небезопасное имя архива %q: %w", base, err).Error()
 		return res
 	}
 	targetDir := filepath.Join(parentDir, cleanName)
@@ -53,36 +52,103 @@ func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
-	res.TargetPath = filepath.Join(filepath.Dir(src), processedArchivesDir, base)
+	res.TargetPath = archiveProcessedPath(src)
 
 	if dryRun {
 		res.Status = statusDryRun
 		res.Message = fmt.Sprintf("[Inventory -> %s] %s", targetDir, base)
 		return res
 	}
-	if _, err := SafeMkdirAll(destRoot, targetDir); err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return res
+	if d.Undo != nil {
+		d.Undo.SetRoots(d.BaseRoot, incomingDir)
 	}
-	files, err := parser.ExtractArchive(src, targetDir)
+	rule := findRule(base, d.Rules.CategoryRules)
+	overwrite := rule != nil && rule.Overwrite
+
+	stageDir, err := os.MkdirTemp("", "sorter-inv-stage-")
 	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
-	if err := os.MkdirAll(filepath.Dir(res.TargetPath), 0o755); err != nil {
+	defer os.RemoveAll(stageDir)
+
+	files, err := parser.ExtractArchive(src, stageDir)
+	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
-	if err := overwriteFile(src, res.TargetPath); err != nil {
+	if _, err := SafeMkdirAll(destRoot, targetDir); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
+
+	movedCount, skippedCount, err := d.placeStagedInventory(stageDir, targetDir, destRoot, incomingDir, files, overwrite)
+	if err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	archivedPath, err := moveArchiveToProcessed(src, d.Undo)
+	if err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	res.TargetPath = archivedPath
 	res.Status = statusMoved
-	res.Message = fmt.Sprintf("[Inventory -> %s (%d файлов)] %s", targetDir, len(files), base)
-	if d.Undo != nil {
-		d.Undo.Add(UndoRecord{Src: src, Dst: res.TargetPath, Action: "move"})
+	res.Message = fmt.Sprintf("[Inventory -> %s (%d файлов)] %s", targetDir, movedCount, base)
+	if skippedCount > 0 {
+		res.Message = fmt.Sprintf("[Inventory -> %s (%d файлов, пропущено: %d)] %s", targetDir, movedCount, skippedCount, base)
 	}
 	return res
+}
+
+func (d *Dispatcher) placeStagedInventory(stageDir, targetDir, destRoot, incomingDir string, files []string, overwrite bool) (int, int, error) {
+	moved, skipped := 0, 0
+	for _, staged := range files {
+		rel, err := filepath.Rel(stageDir, staged)
+		if err != nil {
+			return moved, skipped, err
+		}
+		dst := filepath.Join(targetDir, rel)
+		if _, err := ValidatePathWithinRoot(destRoot, dst, false); err != nil {
+			return moved, skipped, err
+		}
+		if _, err := os.Lstat(dst); err == nil {
+			if !overwrite {
+				skipped++
+				continue
+			}
+			if _, err := SafeMkdirAll(destRoot, filepath.Dir(dst)); err != nil {
+				return moved, skipped, err
+			}
+			backupPath := ""
+			if d.Undo != nil {
+				if backupPath, err = d.Undo.Backup(dst, incomingDir); err != nil {
+					return moved, skipped, err
+				}
+			}
+			if err := overwriteFile(staged, dst); err != nil {
+				return moved, skipped, err
+			}
+			if d.Undo != nil {
+				d.Undo.Add(UndoRecord{Dst: dst, BackupPath: backupPath, Action: "delete"})
+			}
+			moved++
+			continue
+		} else if !os.IsNotExist(err) {
+			return moved, skipped, err
+		}
+		if _, err := SafeMkdirAll(destRoot, filepath.Dir(dst)); err != nil {
+			return moved, skipped, err
+		}
+		if err := moveFile(staged, dst); err != nil {
+			return moved, skipped, err
+		}
+		if d.Undo != nil {
+			d.Undo.Add(UndoRecord{Dst: dst, Action: "delete"})
+		}
+		moved++
+	}
+	return moved, skipped, nil
 }
 
 // isDedicatedArchiveRule reports rules that file an archive as a whole
@@ -115,7 +181,6 @@ func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) []
 		return []models.DispatchResult{res}
 	}
 	inheritName := archiveInheritName(base, files, d.Rules.ActivePads)
-
 	if d.Undo != nil && !dryRun {
 		d.Undo.SetRoots(d.BaseRoot, incomingDir)
 	}
@@ -138,110 +203,46 @@ func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) []
 	}
 	res = archiveSummary(res, base, rows)
 	res.WellID = archiveWellID(rows)
-
-	destDir := filepath.Join(filepath.Dir(src), processedArchivesDir)
-	res.TargetPath = filepath.Join(destDir, base)
+	res.TargetPath = archiveProcessedPath(src)
 	if dryRun {
 		res.Status = statusDryRun
 		return append(rows, res)
 	}
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
+	archivedPath, err := moveArchiveToProcessed(src, d.Undo)
+	if err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return append(rows, res)
 	}
-	if err := overwriteFile(src, res.TargetPath); err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return append(rows, res)
-	}
+	res.TargetPath = archivedPath
 	res.Status = statusMoved
-	if d.Undo != nil {
-		d.Undo.Add(UndoRecord{Src: src, Dst: res.TargetPath, Action: "move"})
-	}
 	return append(rows, res)
 }
 
-// archiveInheritName appends a sibling inner name when the archive itself has
-// no well ID, so orphan entries inherit "[217-07] Run 100" from their siblings.
-func archiveInheritName(base string, files []string, activePads []string) string {
-	if pad, well := parser.ExtractPadAndWell(base, activePads); well != "" || pad == "" {
-		return base
+func archiveProcessedPath(src string) string {
+	dir := filepath.Join(filepath.Dir(src), processedArchivesDir)
+	base := filepath.Base(src)
+	target := filepath.Join(dir, base)
+	if _, err := os.Lstat(target); err == nil {
+		return ResolveTargetFilename(base, dir, false)
 	}
-	fallback := ""
-	for _, file := range files {
-		name := filepath.Base(file)
-		pad, well := parser.ExtractPadAndWell(name, activePads)
-		if well != "" {
-			return base + " " + name
-		}
-		if fallback == "" && pad != "" {
-			fallback = name
-		}
-	}
-	if fallback != "" {
-		return base + " " + fallback
-	}
-	return base
+	return target
 }
 
-func archiveWellID(rows []models.DispatchResult) string {
-	for _, row := range rows {
-		if row.WellID != "" && row.WellID != "Архив" && row.WellID != "Unknown" {
-			return row.WellID
-		}
+func moveArchiveToProcessed(src string, undo *UndoRecorder) (string, error) {
+	parent := filepath.Dir(src)
+	destDir := filepath.Join(parent, processedArchivesDir)
+	if _, err := SafeMkdirAll(parent, destDir); err != nil {
+		return "", err
 	}
-	return "Архив"
-}
-
-func decorateArchiveRow(base string, row models.DispatchResult) models.DispatchResult {
-	row.FileName = base + " :: " + row.FileName
-	if row.TargetPath != "" && !strings.Contains(row.Message, row.TargetPath) {
-		row.Message = withNote(row.Message, "→ "+row.TargetPath)
+	target := archiveProcessedPath(src)
+	if _, err := ValidatePathWithinRoot(parent, target, false); err != nil {
+		return "", err
 	}
-	return row
-}
-
-func (d *Dispatcher) undoLen() int {
-	if d.Undo == nil {
-		return 0
+	if err := moveFile(src, target); err != nil {
+		return "", err
 	}
-	return len(d.Undo.Records)
-}
-
-// markArchiveArtifacts converts moves of extracted temp files into delete-on-
-// undo records so a rollback removes them instead of recreating temp paths.
-func (d *Dispatcher) markArchiveArtifacts(start int) {
-	if d.Undo == nil {
-		return
+	if undo != nil {
+		undo.Add(UndoRecord{Src: src, Dst: target, Action: "move"})
 	}
-	for i := start; i < len(d.Undo.Records); i++ {
-		d.Undo.Records[i].Src = ""
-		d.Undo.Records[i].Action = "delete"
-	}
-}
-
-func isQuarantineResult(item models.DispatchResult) bool {
-	return item.Status == statusQuarantine || strings.Contains(item.TargetPath, "_UNRESOLVED")
-}
-
-func archiveSummary(res models.DispatchResult, base string, rows []models.DispatchResult) models.DispatchResult {
-	routed, duplicates, quarantine, failed := 0, 0, 0, 0
-	for _, item := range rows {
-		switch {
-		case isQuarantineResult(item):
-			quarantine++
-		case item.Status == statusMoved || item.Status == statusDryRun:
-			routed++
-		case item.Status == statusSkipped || item.Status == statusDeleted:
-			duplicates++
-		case item.Status == statusError:
-			failed++
-		}
-	}
-	res.Message = fmt.Sprintf("[Архив: %d файлов -> %d в Nextcloud, %d дубл., %d в карантин",
-		len(rows), routed, duplicates, quarantine)
-	if failed > 0 {
-		res.Message += fmt.Sprintf(", ошибок: %d", failed)
-	}
-	res.Message += "] " + base
-	return res
+	return target, nil
 }

@@ -132,7 +132,7 @@ func (d *Dispatcher) processFileWithRoot(filePath, incomingDir, srcRoot string, 
 		return d.processNamedArchive(filePath, incomingDir, pad, wellForLookup, sub, dryRun)
 	}
 	if rule != nil && rule.ExtractMsgAttachments && strings.EqualFold(filepath.Ext(fileName), ".msg") {
-		return d.extractMSGAttachments(filePath, destDir, overwrite, dryRun, res)
+		return d.extractMSGAttachments(filePath, incomingDir, destDir, destRoot, overwrite, dryRun, res)
 	}
 
 	if !overwrite {
