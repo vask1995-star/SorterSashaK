@@ -2,6 +2,7 @@ package engine
 
 import (
 	"archive/zip"
+	"context"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,31 +11,42 @@ import (
 	"drilling-dispatcher/internal/parser"
 )
 
+const (
+	maxAuditZipBytes   int64 = 64 << 20
+	maxAuditZipEntries       = 2048
+)
+
 // queueWellPattern finds pad-well tokens inside queued file names.
 var queueWellPattern = regexp.MustCompile(`\d{1,3}-\d{1,3}\p{L}?`)
 
 // CollectIncomingFiles lists candidate queued documents in the Sorter folder.
-// Zip archives are opened metadata-only (central directory, no extraction) so
-// a field report can be audited before unpacking. Entries are prefixed with the
-// archive name to inherit its well/run when the inner name carries none.
 func CollectIncomingFiles(root string) []string {
-	if strings.TrimSpace(root) == "" {
+	return CollectIncomingFilesContext(context.Background(), root)
+}
+
+// CollectIncomingFilesContext lists queued documents while honoring ctx cancellation
+// and enforcing zip metadata limits.
+func CollectIncomingFilesContext(ctx context.Context, root string) []string {
+	if strings.TrimSpace(root) == "" || ctx.Err() != nil {
 		return nil
 	}
 	var files []string
 	_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if ctx.Err() != nil {
+			return filepath.SkipAll
+		}
 		if err != nil {
 			return nil
 		}
 		if entry.IsDir() {
 			name := strings.ToUpper(entry.Name())
-			if strings.HasPrefix(name, "_PROCESSED") || name == "_DUPLICATES" || name == "_UNRESOLVED" {
+			if strings.HasPrefix(name, "_PROCESSED") || name == "_DUPLICATES" || name == "_UNRESOLVED" || name == "_UNDO_BACKUP" {
 				return filepath.SkipDir
 			}
 			return nil
 		}
 		if strings.EqualFold(filepath.Ext(entry.Name()), ".zip") {
-			for _, inner := range zipEntryNames(path) {
+			for _, inner := range zipEntryNames(ctx, path) {
 				files = append(files, entry.Name()+"/"+inner)
 			}
 		}
@@ -44,16 +56,29 @@ func CollectIncomingFiles(root string) []string {
 	return files
 }
 
-// zipEntryNames reads only the zip central directory and returns file entries.
-func zipEntryNames(path string) []string {
+// zipEntryNames reads only the zip central directory within strict size/count bounds.
+func zipEntryNames(ctx context.Context, path string) []string {
+	if ctx.Err() != nil {
+		return nil
+	}
+	info, err := os.Lstat(path)
+	if err != nil || info.Size() > maxAuditZipBytes || !info.Mode().IsRegular() {
+		return nil
+	}
 	reader, err := zip.OpenReader(path)
 	if err != nil {
 		return nil
 	}
 	defer reader.Close()
 
+	if len(reader.File) > maxAuditZipEntries {
+		return nil
+	}
 	names := make([]string, 0, len(reader.File))
 	for _, entry := range reader.File {
+		if ctx.Err() != nil {
+			return names
+		}
 		name := strings.TrimSpace(filepath.ToSlash(parser.DecodeZipEntryName(entry)))
 		if name == "" || strings.HasSuffix(name, "/") || strings.HasPrefix(filepath.Base(name), ".") {
 			continue

@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"drilling-dispatcher/internal/parser"
 )
 
 const maxBodyBytes = 1 << 20
@@ -74,4 +76,39 @@ func requirePOST(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	return true
+}
+
+func resolveRuleFolder(sub, fileName string) string {
+	sub = strings.TrimSpace(sub)
+	if sub == "" || sub == "_UNCLASSIFIED" {
+		return ""
+	}
+	run := parser.ExtractRun(fileName)
+	segments := strings.Split(sub, "/")
+	kept := make([]string, 0, len(segments))
+	for _, segment := range segments {
+		if strings.Contains(segment, "{run}") {
+			if run == "" {
+				continue
+			}
+			segment = strings.ReplaceAll(segment, "{run}", run)
+		}
+		if segment = strings.TrimSpace(segment); segment != "" {
+			kept = append(kept, segment)
+		}
+	}
+	return strings.Join(kept, "/")
+}
+
+func appendKeyword(existing []string, keyword string) []string {
+	for _, item := range existing {
+		if strings.EqualFold(strings.TrimSpace(item), keyword) {
+			return existing
+		}
+	}
+	return append(existing, keyword)
+}
+
+func samePath(a, b string) bool {
+	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
 }

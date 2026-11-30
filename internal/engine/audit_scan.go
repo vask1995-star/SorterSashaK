@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -45,8 +46,15 @@ var auditScanDirs = []string{
 // two levels deep. os.ReadDir reads directory entries only, so it stays fast on
 // Nextcloud virtual folders and never walks the whole well tree.
 func scanWellFiles(root string) []wellFile {
+	return scanWellFilesContext(context.Background(), root)
+}
+
+func scanWellFilesContext(ctx context.Context, root string) []wellFile {
 	files := make([]wellFile, 0, 64)
 	for _, rel := range auditScanDirs {
+		if ctx.Err() != nil {
+			break
+		}
 		files = append(files, readAuditDir(root, rel)...)
 	}
 	return files

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"drilling-dispatcher/internal/engine"
+	"drilling-dispatcher/internal/models"
 )
 
 const auditTimeout = 10 * time.Second
@@ -44,6 +45,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	root := strings.TrimSpace(s.settings.BaseWellsRoot)
 	queueDir := s.settings.LastIncomingDir
 	needDiscover := len(s.dispatcher.WellsMap) == 0
+	rulesSnap := cloneRules(s.dispatcher.Rules)
 	s.mu.Unlock()
 
 	if root == "" {
@@ -52,10 +54,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if needDiscover {
-		s.mu.Lock()
-		_, _, err := s.discover()
-		s.mu.Unlock()
-		if err != nil {
+		if err := s.discoverForAudit(root, rulesSnap); err != nil {
 			log.Printf("ERROR audit discover: %v", err)
 			writeError(w, http.StatusBadRequest, err)
 			return
@@ -79,16 +78,19 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 
 	type scanResult struct{ wells []engine.WellAudit }
 	resultCh := make(chan scanResult, 1)
+	done := make(chan struct{})
 	go func() {
-		queue := engine.CollectIncomingFiles(queueDir)
+		defer close(done)
+		queue := engine.CollectIncomingFilesContext(ctx, queueDir)
 		wells := make([]engine.WellAudit, 0, len(targets))
 		for _, target := range targets {
-			select {
-			case <-ctx.Done():
+			if ctx.Err() != nil {
 				return
-			default:
 			}
-			wells = append(wells, engine.AuditWellRuns(target.Dir, target.Well, queue))
+			wells = append(wells, engine.AuditWellRunsContext(ctx, target.Dir, target.Well, queue))
+		}
+		if ctx.Err() != nil {
+			return
 		}
 		resultCh <- scanResult{wells: wells}
 	}()
@@ -97,7 +99,10 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	select {
 	case result := <-resultCh:
 		wells = result.wells
+		<-done
 	case <-ctx.Done():
+		cancel()
+		<-done
 		log.Printf("ERROR audit timeout pad=%q well=%q: %v", pad, well, ctx.Err())
 		writeError(w, http.StatusGatewayTimeout, errAuditTimeout)
 		return
@@ -115,4 +120,32 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 			{Level: "OK", Text: "Аудит завершён за " + elapsed.Round(time.Millisecond).String()},
 		},
 	})
+}
+
+func (s *Server) discoverForAudit(root string, rulesSnap *models.RulesConfig) error {
+	s.discoverMu.Lock()
+	defer s.discoverMu.Unlock()
+
+	s.mu.Lock()
+	alreadyDiscovered := len(s.dispatcher.WellsMap) > 0
+	s.mu.Unlock()
+	if alreadyDiscovered {
+		return nil
+	}
+
+	tmp := engine.NewDispatcher(rulesSnap)
+	wells, pads, err := tmp.DiscoverWells(root)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if strings.TrimSpace(s.settings.BaseWellsRoot) == root {
+		s.dispatcher.BaseRoot = tmp.BaseRoot
+		s.dispatcher.WellsMap = tmp.WellsMap
+		s.dispatcher.PadsMap = tmp.PadsMap
+		s.wellsCount, s.padsCount = wells, pads
+	}
+	return nil
 }

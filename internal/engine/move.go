@@ -171,10 +171,30 @@ func copyToTemp(src, dir, pattern string, ops fsMoveOps) (string, error) {
 
 // MoveFile moves src to dst without overwriting an existing target, creating the parent folder when needed.
 func MoveFile(src, dst string) error {
+	if err := ValidateSafeSegment(filepath.Base(dst)); err != nil {
+		return err
+	}
+	if err := CheckSourceFileSafe("", src); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
 	return moveFile(src, dst)
+}
+
+// OverwriteFile replaces dst with src via temporary staging, creating the parent folder when needed.
+func OverwriteFile(src, dst string) error {
+	if err := ValidateSafeSegment(filepath.Base(dst)); err != nil {
+		return err
+	}
+	if err := CheckSourceFileSafe("", src); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	return overwriteFile(src, dst)
 }
 
 // moveToDuplicates parks a duplicate source file in <incomingDir>/_DUPLICATES

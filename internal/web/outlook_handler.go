@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"drilling-dispatcher/internal/config"
+	"drilling-dispatcher/internal/engine"
 	"drilling-dispatcher/internal/models"
 	"drilling-dispatcher/internal/outlook"
 )
@@ -44,24 +45,35 @@ func (s *Server) handleOutlookFetch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errIncomingDir)
 		return
 	}
+	if _, err := engine.ValidatePathWithinRoot(incomingDir, incomingDir, true); err != nil {
+		writeError(w, http.StatusBadRequest, errIncomingDir)
+		return
+	}
 	if info, err := os.Stat(incomingDir); err != nil || !info.IsDir() {
 		writeError(w, http.StatusBadRequest, errIncomingDir)
 		return
 	}
 
 	s.mu.Lock()
-	s.settings.OutlookFolder = folder
-	s.settings.OutlookDaysBack = daysBack
-	s.settings.LastIncomingDir = incomingDir
-	saveErr := config.SaveAppSettings(s.settingsPath, s.settings)
-	rules := s.dispatcher.Rules
-	s.mu.Unlock()
-	if saveErr != nil {
-		writeError(w, http.StatusInternalServerError, saveErr)
+	candidate := cloneSettings(s.settings)
+	candidate.OutlookFolder = folder
+	candidate.OutlookDaysBack = daysBack
+	candidate.LastIncomingDir = incomingDir
+	if err := config.ValidateAppSettings(candidate); err != nil {
+		s.mu.Unlock()
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	if err := config.SaveAppSettings(s.settingsPath, candidate); err != nil {
+		s.mu.Unlock()
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.settings = candidate
+	rulesSnap := cloneRules(s.dispatcher.Rules)
+	s.mu.Unlock()
 
-	results, err := outlook.FetchMatchingEmails(folder, daysBack, req.OnlyUnread, incomingDir, rules)
+	results, err := outlook.FetchMatchingEmails(folder, daysBack, req.OnlyUnread, incomingDir, rulesSnap)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return

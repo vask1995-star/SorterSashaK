@@ -2778,8 +2778,18 @@
 
   /* -------------------------------------------------------------------- API */
 
+  function getCSRFToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
+
   async function api(path, body, method, extra) {
-    const options = { method: method || (body === undefined ? 'GET' : 'POST'), headers: {} };
+    const resolvedMethod = method || (body === undefined ? 'GET' : 'POST');
+    const options = { method: resolvedMethod, headers: {} };
+    if (resolvedMethod !== 'GET' && resolvedMethod !== 'HEAD') {
+      const token = getCSRFToken();
+      if (token) options.headers['X-CSRF-Token'] = token;
+    }
     if (body !== undefined) {
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
@@ -3503,7 +3513,9 @@
 
   window.addEventListener('beforeunload', () => {
     try {
-      fetch('/api/shutdown', { method: 'POST', keepalive: true });
+      const token = getCSRFToken();
+      const headers = token ? { 'X-CSRF-Token': token } : {};
+      fetch('/api/shutdown', { method: 'POST', headers: headers, keepalive: true });
     } catch (err) {
       // The app is closing; there is nothing useful to report.
     }

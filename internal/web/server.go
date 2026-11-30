@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,10 +21,12 @@ var staticFS embed.FS
 // Server exposes the embedded UI and the JSON API.
 type Server struct {
 	mu           sync.Mutex
+	discoverMu   sync.Mutex
 	dispatcher   *engine.Dispatcher
 	rulesPath    string
 	settingsPath string
 	lastRunPath  string
+	csrfToken    string
 	settings     *models.AppSettings
 	rulesCount   int
 	wellsCount   int
@@ -40,6 +43,7 @@ func newAt(dir string) (*Server, error) {
 		rulesPath:    filepath.Join(dir, "rules.json"),
 		settingsPath: filepath.Join(dir, "settings.json"),
 		lastRunPath:  filepath.Join(dir, "last_run.json"),
+		csrfToken:    newCSRFToken(),
 		shutdown:     make(chan struct{}),
 	}
 
@@ -58,7 +62,7 @@ func newAt(dir string) (*Server, error) {
 	return srv, nil
 }
 
-// Handler wires the UI and all API routes.
+// Handler wires the UI and all API routes with loopback, Origin and CSRF protection.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
@@ -73,7 +77,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/undo", s.handleUndo)
 	mux.HandleFunc("/api/quarantine/resolve", s.handleQuarantineResolve)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
-	return mux
+	return s.securityMiddleware(mux)
 }
 
 // ShutdownSignal fires when the page requests a graceful stop.
@@ -109,9 +113,10 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
+	html := strings.Replace(string(data), "</head>", `<meta name="csrf-token" content="`+s.csrfToken+`">`+"\n</head>", 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(data)
+	_, _ = w.Write([]byte(html))
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +133,7 @@ func (s *Server) state() stateResponse {
 		canUndo = lastRunCount > 0
 	}
 	return stateResponse{
-		Settings:     s.settings,
+		Settings:     cloneSettings(s.settings),
 		ActivePads:   append([]string{}, s.dispatcher.Rules.ActivePads...),
 		Wells:        s.dispatcher.WellIDs(),
 		Rules:        append([]models.CategoryRule{}, s.dispatcher.Rules.CategoryRules...),
@@ -169,6 +174,10 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errIncomingDir)
 		return
 	}
+	if _, err := engine.ValidatePathWithinRoot(req.IncomingDir, req.IncomingDir, true); err != nil {
+		writeError(w, http.StatusBadRequest, errIncomingDir)
+		return
+	}
 	info, err := os.Stat(req.IncomingDir)
 	if err != nil || !info.IsDir() {
 		writeError(w, http.StatusBadRequest, errIncomingDir)
@@ -177,24 +186,29 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.settings.BaseWellsRoot = req.BaseWellsRoot
-	s.settings.LastIncomingDir = req.IncomingDir
-	if err := config.SaveAppSettings(s.settingsPath, s.settings); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
+	candidate := cloneSettings(s.settings)
+	candidate.BaseWellsRoot = req.BaseWellsRoot
+	candidate.LastIncomingDir = req.IncomingDir
+	if err := config.ValidateAppSettings(candidate); err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	wells, pads, err := s.discover()
+	wells, pads, err := s.dispatcher.DiscoverWells(candidate.BaseWellsRoot)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	if err := config.SaveAppSettings(s.settingsPath, candidate); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.settings = candidate
 	s.wellsCount, s.padsCount = wells, pads
 
 	s.dispatcher.Undo = nil
 	if !req.DryRun {
 		s.dispatcher.Undo = engine.NewUndoRecorder()
 	}
-
 	results := s.dispatcher.ProcessBatch(req.IncomingDir, req.DryRun, nil)
 	if results == nil {
 		results = []models.DispatchResult{}
@@ -218,8 +232,4 @@ func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	s.shutdownOnce.Do(func() { close(s.shutdown) })
-}
-
-func (s *Server) discover() (int, int, error) {
-	return s.dispatcher.DiscoverWells(s.settings.BaseWellsRoot)
 }

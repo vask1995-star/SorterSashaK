@@ -24,7 +24,8 @@ func TestOutlookFetchRejectsInvalidIncomingDir(t *testing.T) {
 func TestOutlookFetchRequiresPost(t *testing.T) {
 	srv, _ := newTestServer(t)
 	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/outlook/fetch", nil))
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1/api/outlook/fetch", nil)
+	srv.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("GET: code=%d, want 405", rec.Code)
 	}

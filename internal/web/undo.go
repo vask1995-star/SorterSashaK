@@ -14,8 +14,27 @@ func (s *Server) handleUndo(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	lines, err := engine.UndoLastRun(s.lastRunPath)
+	var roots []string
+	if s.settings != nil {
+		if s.settings.BaseWellsRoot != "" {
+			roots = append(roots, s.settings.BaseWellsRoot)
+		}
+		if s.settings.LastIncomingDir != "" {
+			roots = append(roots, s.settings.LastIncomingDir)
+		}
+	}
+
+	lines, err := engine.UndoLastRunWithRoots(s.lastRunPath, roots...)
 	if err != nil {
+		if len(lines) > 0 {
+			writeJSON(w, http.StatusConflict, map[string]any{
+				"ok":    false,
+				"error": err.Error(),
+				"log":   lines,
+				"count": len(lines),
+			})
+			return
+		}
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}

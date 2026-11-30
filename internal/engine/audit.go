@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 )
@@ -51,7 +52,12 @@ type AuditTarget struct {
 
 // AuditWellRuns builds a checklist report for one well directory.
 func AuditWellRuns(wellDir, wellID string, queueFiles []string) WellAudit {
-	files := scanWellFiles(wellDir)
+	return AuditWellRunsContext(context.Background(), wellDir, wellID, queueFiles)
+}
+
+// AuditWellRunsContext builds a checklist report while checking ctx between directories.
+func AuditWellRunsContext(ctx context.Context, wellDir, wellID string, queueFiles []string) WellAudit {
+	files := scanWellFilesContext(ctx, wellDir)
 	queueFiles = filterQueueForWell(queueFiles, wellID)
 	section := detectSection(files)
 	runSections := detectRunSections(files)

@@ -9,7 +9,6 @@ import (
 
 	"drilling-dispatcher/internal/config"
 	"drilling-dispatcher/internal/engine"
-	"drilling-dispatcher/internal/parser"
 )
 
 type quarantineResolveRequest struct {
@@ -19,8 +18,8 @@ type quarantineResolveRequest struct {
 	AddKeyword string `json:"add_keyword"`
 }
 
-// handleQuarantineResolve files a quarantined document into a well folder and
-// optionally teaches the chosen rule a new keyword.
+// handleQuarantineResolve files a quarantined document into a well folder (or
+// deletes it for Delete rules), records Undo, and persists optional keywords.
 func (s *Server) handleQuarantineResolve(w http.ResponseWriter, r *http.Request) {
 	if !requirePOST(w, r) {
 		return
@@ -34,8 +33,13 @@ func (s *Server) handleQuarantineResolve(w http.ResponseWriter, r *http.Request)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if req.FilePath == "" {
+	if strings.TrimSpace(req.FilePath) == "" {
 		writeError(w, http.StatusBadRequest, errors.New("не указан путь файла"))
+		return
+	}
+	incomingRoot, err := s.resolveQuarantineRoot(req.FilePath)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	rules := s.dispatcher.Rules
@@ -43,85 +47,167 @@ func (s *Server) handleQuarantineResolve(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, errors.New("выберите правило из rules.json"))
 		return
 	}
-	rule := &rules.CategoryRules[req.RuleIndex]
+	rule := rules.CategoryRules[req.RuleIndex]
+	baseName := filepath.Base(req.FilePath)
+	if err := engine.ValidateSafeSegment(baseName); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	if rule.Delete {
+		if err := os.Remove(req.FilePath); err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		if err := s.persistQuarantineKeyword(req.RuleIndex, req.AddKeyword); err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "deleted": true, "rule": rule.Name, "rules_count": s.rulesCount,
+		})
+		return
+	}
+
 	wellPath, ok := s.dispatcher.WellPath(req.WellKey)
 	if !ok {
 		writeError(w, http.StatusBadRequest, errors.New("скважина не найдена: "+req.WellKey))
 		return
 	}
-	if info, err := os.Stat(req.FilePath); err != nil || info.IsDir() {
-		writeError(w, http.StatusBadRequest, errors.New("файл уже перемещён или недоступен"))
+	wellRoot := s.dispatcher.BaseRoot
+	if wellRoot == "" {
+		wellRoot = wellPath
+	}
+	sub := resolveRuleFolder(rule.TargetSubfolder, baseName)
+	if sub != "" {
+		if err := engine.ValidateRelativeSubpath(sub); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	targetDir := filepath.Join(wellPath, filepath.FromSlash(sub))
+	if _, err := engine.SafeMkdirAll(wellRoot, targetDir); err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	targetDir := filepath.Join(wellPath, resolveRuleFolder(rule.TargetSubfolder, filepath.Base(req.FilePath)))
-	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+	var targetPath, backupPath string
+	if rule.Overwrite {
+		targetPath = filepath.Join(targetDir, baseName)
+		if _, err := engine.ValidatePathWithinRoot(wellRoot, targetPath, false); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		if _, statErr := os.Lstat(targetPath); statErr == nil {
+			rec := engine.NewUndoRecorder()
+			if backupPath, err = rec.Backup(targetPath, incomingRoot); err != nil {
+				writeError(w, http.StatusInternalServerError, err)
+				return
+			}
+			if err := engine.OverwriteFile(req.FilePath, targetPath); err != nil {
+				writeError(w, http.StatusInternalServerError, err)
+				return
+			}
+		} else if os.IsNotExist(statErr) {
+			if err := engine.MoveFile(req.FilePath, targetPath); err != nil {
+				writeError(w, http.StatusInternalServerError, err)
+				return
+			}
+		} else {
+			writeError(w, http.StatusInternalServerError, statErr)
+			return
+		}
+	} else {
+		targetPath = engine.ResolveTargetFilename(baseName, targetDir, false)
+		if _, err := engine.ValidatePathWithinRoot(wellRoot, targetPath, false); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		if !samePath(req.FilePath, targetPath) {
+			if err := engine.MoveFile(req.FilePath, targetPath); err != nil {
+				writeError(w, http.StatusInternalServerError, err)
+				return
+			}
+		}
+	}
+
+	if err := s.appendQuarantineUndo(wellRoot, incomingRoot, engine.UndoRecord{
+		Src: req.FilePath, Dst: targetPath, BackupPath: backupPath, Action: "move",
+	}); err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
-	targetPath := engine.ResolveTargetFilename(filepath.Base(req.FilePath), targetDir, false)
-	if !samePath(req.FilePath, targetPath) {
-		if err := engine.MoveFile(req.FilePath, targetPath); err != nil {
-			writeError(w, http.StatusInternalServerError, err)
-			return
-		}
+	if err := s.persistQuarantineKeyword(req.RuleIndex, req.AddKeyword); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
 	}
-
-	if keyword := strings.ToLower(strings.TrimSpace(req.AddKeyword)); keyword != "" {
-		rule.Keywords = appendKeyword(rule.Keywords, keyword)
-		if err := config.SaveRules(s.rulesPath, rules); err != nil {
-			writeError(w, http.StatusInternalServerError, err)
-			return
-		}
-		reloaded, err := config.LoadRules(s.rulesPath)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, err)
-			return
-		}
-		s.dispatcher.Rules = reloaded
-		s.rulesCount = len(reloaded.CategoryRules)
-	}
-
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":          true,
-		"target_path": targetPath,
-		"well":        req.WellKey,
-		"rule":        rule.Name,
-		"rules_count": s.rulesCount,
+		"ok": true, "target_path": targetPath, "well": req.WellKey, "rule": rule.Name, "rules_count": s.rulesCount,
 	})
 }
 
-func resolveRuleFolder(sub, fileName string) string {
-	sub = strings.TrimSpace(sub)
-	if sub == "" || sub == "_UNCLASSIFIED" {
-		return ""
+func (s *Server) resolveQuarantineRoot(filePath string) (string, error) {
+	if s.settings != nil && strings.TrimSpace(s.settings.LastIncomingDir) != "" {
+		root := s.settings.LastIncomingDir
+		if err := engine.CheckSourceFileSafe(root, filePath); err != nil {
+			return "", errors.New("файл вне разрешённого входящего каталога: " + err.Error())
+		}
+		return root, nil
 	}
-	run := parser.ExtractRun(fileName)
-	segments := strings.Split(sub, "/")
-	kept := make([]string, 0, len(segments))
-	for _, segment := range segments {
-		if strings.Contains(segment, "{run}") {
-			if run == "" {
-				continue
+	abs, err := filepath.Abs(filePath)
+	if err != nil {
+		return "", err
+	}
+	if s.settings != nil && strings.TrimSpace(s.settings.BaseWellsRoot) != "" {
+		if _, err := engine.ValidatePathWithinRoot(s.settings.BaseWellsRoot, abs, true); err == nil {
+			return "", errors.New("файл карантина не может находиться в каталоге скважин")
+		}
+	}
+	for cur := filepath.Dir(abs); cur != filepath.Dir(cur); cur = filepath.Dir(cur) {
+		if strings.EqualFold(filepath.Base(cur), "_UNRESOLVED") {
+			root := filepath.Dir(cur)
+			if err := engine.CheckSourceFileSafe(root, abs); err != nil {
+				return "", err
 			}
-			segment = strings.ReplaceAll(segment, "{run}", run)
-		}
-		if segment = strings.TrimSpace(segment); segment != "" {
-			kept = append(kept, segment)
+			return root, nil
 		}
 	}
-	return filepath.FromSlash(strings.Join(kept, "/"))
+	return "", errors.New("укажите входящий каталог перед разбором карантина")
 }
 
-func appendKeyword(existing []string, keyword string) []string {
-	for _, item := range existing {
-		if strings.EqualFold(strings.TrimSpace(item), keyword) {
-			return existing
-		}
+func (s *Server) appendQuarantineUndo(baseRoot, incomingRoot string, rec engine.UndoRecord) error {
+	manifest, err := engine.LoadLastRun(s.lastRunPath)
+	if err != nil || manifest == nil {
+		recorder := engine.NewUndoRecorder()
+		recorder.SetRoots(baseRoot, incomingRoot)
+		recorder.Add(rec)
+		return engine.SaveLastRun(s.lastRunPath, recorder.Manifest())
 	}
-	return append(existing, keyword)
+	if manifest.BaseRoot == "" {
+		manifest.BaseRoot = baseRoot
+	}
+	if manifest.IncomingDir == "" {
+		manifest.IncomingDir = incomingRoot
+	}
+	manifest.Records = append(manifest.Records, rec)
+	return engine.SaveLastRun(s.lastRunPath, *manifest)
 }
 
-func samePath(a, b string) bool {
-	return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+func (s *Server) persistQuarantineKeyword(ruleIdx int, addKeyword string) error {
+	keyword := strings.ToLower(strings.TrimSpace(addKeyword))
+	if keyword == "" {
+		return nil
+	}
+	cloned := cloneRules(s.dispatcher.Rules)
+	cloned.CategoryRules[ruleIdx].Keywords = appendKeyword(cloned.CategoryRules[ruleIdx].Keywords, keyword)
+	if err := config.SaveRules(s.rulesPath, cloned); err != nil {
+		return err
+	}
+	reloaded, err := config.LoadRules(s.rulesPath)
+	if err != nil {
+		return err
+	}
+	s.dispatcher.Rules = reloaded
+	s.rulesCount = len(reloaded.CategoryRules)
+	return nil
 }

@@ -27,7 +27,7 @@ func (s *Server) handlePads(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := config.SaveActivePads(s.rulesPath, req.ActivePads); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 	rules, err := config.LoadRules(s.rulesPath)
@@ -71,16 +71,22 @@ func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.settings.BaseWellsRoot = req.BaseWellsRoot
-	if err := config.SaveAppSettings(s.settingsPath, s.settings); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
+	candidate := cloneSettings(s.settings)
+	candidate.BaseWellsRoot = req.BaseWellsRoot
+	if err := config.ValidateAppSettings(candidate); err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	wells, pads, err := s.discover()
+	wells, pads, err := s.dispatcher.DiscoverWells(candidate.BaseWellsRoot)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	if err := config.SaveAppSettings(s.settingsPath, candidate); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.settings = candidate
 	s.wellsCount, s.padsCount = wells, pads
 	writeJSON(w, http.StatusOK, s.state())
 }

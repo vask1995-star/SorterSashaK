@@ -36,7 +36,9 @@ func newTestServer(t *testing.T) (*Server, string) {
 
 func doJSON(t *testing.T, srv *Server, path, body string, dst any) int {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1"+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(csrfHeader, srv.csrfToken)
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
 	if dst != nil {
@@ -50,13 +52,13 @@ func doJSON(t *testing.T, srv *Server, path, body string, dst any) int {
 func TestStateServeIndex(t *testing.T) {
 	srv, _ := newTestServer(t)
 	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1/", nil))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Korin+") {
 		t.Fatalf("index: code=%d", rec.Code)
 	}
 
 	rec = httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1/api/state", nil))
 	var state stateResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
 		t.Fatalf("state decode: %v", err)
