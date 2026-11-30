@@ -25,10 +25,15 @@ func ExtractPDFText(path string) string {
 	}
 
 	var out strings.Builder
-	for _, stream := range pdfStreams(raw) {
+	var inflatedTotal int64
+	for i, stream := range pdfStreams(raw) {
+		if i >= maxPDFStreams || inflatedTotal >= maxPDFInflateTotal {
+			break
+		}
 		payload := stream.data
 		if stream.flate {
-			payload = inflate(stream.data)
+			payload = inflateLimited(stream.data, maxPDFInflateTotal-inflatedTotal)
+			inflatedTotal += int64(len(payload))
 		}
 		out.WriteString(contentText(payload))
 		if out.Len() >= maxPDFText {

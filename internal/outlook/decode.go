@@ -62,22 +62,27 @@ func decodeStringList(raw json.RawMessage) []string {
 }
 
 type savedWire struct {
-	ID   string `json:"Id"`
-	File string `json:"File"`
+	ID    string `json:"Id"`
+	File  string `json:"File"`
+	Error string `json:"Error"`
 }
 
 // decodeSaved accepts both a JSON array and a single object.
-func decodeSaved(raw []byte) []savedWire {
+func decodeSaved(raw []byte) ([]savedWire, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return nil
+		return nil, nil
 	}
 	if trimmed[0] == '[' {
 		var list []savedWire
-		_ = json.Unmarshal(trimmed, &list)
-		return list
+		if err := json.Unmarshal(trimmed, &list); err != nil {
+			return nil, fmt.Errorf("outlook: разбор результата экспорта: %w", err)
+		}
+		return list, nil
 	}
 	var single savedWire
-	_ = json.Unmarshal(trimmed, &single)
-	return []savedWire{single}
+	if err := json.Unmarshal(trimmed, &single); err != nil {
+		return nil, fmt.Errorf("outlook: разбор результата экспорта: %w", err)
+	}
+	return []savedWire{single}, nil
 }

@@ -22,7 +22,16 @@ const (
 	maxNameRunes  = 120
 )
 
-var invalidNameChars = regexp.MustCompile(`[\\/:*?"<>|\x00-\x1f]`)
+var (
+	invalidNameChars     = regexp.MustCompile(`[\\/:*?"<>|\x00-\x1f]`)
+	windowsReservedNames = map[string]struct{}{
+		"CON": {}, "PRN": {}, "AUX": {}, "NUL": {},
+		"COM1": {}, "COM2": {}, "COM3": {}, "COM4": {}, "COM5": {},
+		"COM6": {}, "COM7": {}, "COM8": {}, "COM9": {},
+		"LPT1": {}, "LPT2": {}, "LPT3": {}, "LPT4": {}, "LPT5": {},
+		"LPT6": {}, "LPT7": {}, "LPT8": {}, "LPT9": {},
+	}
+)
 
 // ShouldImportEmail reports whether an email matches a rules.json category.
 // Emails with a pad/well but no rule stay in Outlook (general chatter).
@@ -65,7 +74,7 @@ func matchCategory(subject string, attachments []string, categoryRules []models.
 	return ""
 }
 
-// msgFileName builds a safe .msg name from the subject.
+// msgFileName builds a safe .msg name from the subject, avoiding Windows reserved names.
 func msgFileName(subject string, fallback int) string {
 	name := invalidNameChars.ReplaceAllString(subject, "_")
 	name = strings.Join(strings.Fields(name), " ")
@@ -76,20 +85,47 @@ func msgFileName(subject string, fallback int) string {
 	if runes := []rune(name); len(runes) > maxNameRunes {
 		name = strings.TrimSpace(string(runes[:maxNameRunes]))
 	}
+	name = strings.Trim(name, " .")
+	if name == "" || isWindowsReservedName(name) {
+		name = fmt.Sprintf("email_%d_%s", fallback, name)
+		name = strings.TrimRight(name, "_")
+	}
 	return name + ".msg"
 }
 
+func isWindowsReservedName(name string) bool {
+	stem := strings.TrimRight(name, " .")
+	if dot := strings.IndexByte(stem, '.'); dot >= 0 {
+		stem = stem[:dot]
+	}
+	_, reserved := windowsReservedNames[strings.ToUpper(stem)]
+	return reserved
+}
+
 // uniqueName avoids clashing with files on disk and within the same batch.
-func uniqueName(dir, name string, used map[string]bool) string {
+func uniqueName(dir, name string, used map[string]bool) (string, error) {
+	return uniqueNameWithStat(dir, name, used, os.Lstat)
+}
+
+func uniqueNameWithStat(dir, name string, used map[string]bool, statFn func(string) (os.FileInfo, error)) (string, error) {
 	stem := strings.TrimSuffix(name, ".msg")
 	candidate := name
-	for counter := 1; ; counter++ {
-		if _, err := os.Stat(filepath.Join(dir, candidate)); err != nil && !used[candidate] {
+	for counter := 1; counter <= 10000; counter++ {
+		if used[candidate] {
+			candidate = fmt.Sprintf("%s_%d.msg", stem, counter)
+			continue
+		}
+		_, err := statFn(filepath.Join(dir, candidate))
+		if os.IsNotExist(err) {
 			used[candidate] = true
-			return candidate
+			return candidate, nil
+		}
+		if err != nil {
+			return "", fmt.Errorf("outlook: ошибка проверки файла %s: %w", candidate, err)
 		}
 		candidate = fmt.Sprintf("%s_%d.msg", stem, counter)
 	}
+	return "", fmt.Errorf("outlook: превышен лимит подбора уникального имени для %s", name)
 }
 
 func joinIDs(pad, well string) string {

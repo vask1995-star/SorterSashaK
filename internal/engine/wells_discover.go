@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -42,6 +43,7 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 	d.WellsMap = make(map[string]string)
 	d.PadsMap = make(map[string]string)
 	d.SerialWells = nil
+	d.WellConflicts = nil
 
 	padWells := make(map[string][]wellEntry)
 	wellsCount := 0
@@ -59,6 +61,11 @@ func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
 		}
 		if well == "" || ValidateSafeSegment(well) != nil {
 			continue
+		}
+		if prev, exists := d.WellsMap[well]; exists && prev != wellPath {
+			conflict := fmt.Sprintf("конфликт Well ID %s: %s и %s", well, prev, wellPath)
+			log.Printf("WARN DiscoverWells: %s", conflict)
+			d.WellConflicts = append(d.WellConflicts, conflict)
 		}
 		wellsCount++
 		d.WellsMap[well] = wellPath

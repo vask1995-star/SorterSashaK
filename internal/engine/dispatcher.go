@@ -20,12 +20,13 @@ const (
 
 // Dispatcher routes incoming files into well folders discovered on disk.
 type Dispatcher struct {
-	Rules       *models.RulesConfig
-	BaseRoot    string
-	WellsMap    map[string]string
-	PadsMap     map[string]string
-	SerialWells map[string]string
-	Undo        *UndoRecorder
+	Rules         *models.RulesConfig
+	BaseRoot      string
+	WellsMap      map[string]string
+	PadsMap       map[string]string
+	SerialWells   map[string]string
+	WellConflicts []string
+	Undo          *UndoRecorder
 }
 
 func NewDispatcher(rules *models.RulesConfig) *Dispatcher {
@@ -146,7 +147,12 @@ func (d *Dispatcher) processFileWithRoot(filePath, incomingDir, srcRoot string, 
 			return res
 		}
 
-		if existing, ok := FindExistingTargetName(fileName, destDir, autoNumber); ok {
+		existing, ok, err := findExistingTargetNameChecked(fileName, destDir, autoNumber)
+		if err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
+		if ok {
 			handleDuplicate(filePath, incomingDir, existing, note, dryRun, &res)
 			return res
 		}
@@ -155,15 +161,26 @@ func (d *Dispatcher) processFileWithRoot(filePath, incomingDir, srcRoot string, 
 	if overwrite {
 		res.TargetPath = filepath.Join(destDir, fileName)
 	} else {
-		res.TargetPath = ResolveTargetFilename(fileName, destDir, autoNumber)
+		var err error
+		res.TargetPath, err = resolveTargetFilenameChecked(fileName, destDir, autoNumber)
+		if err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
 	}
 	if _, err := ValidatePathWithinRoot(destRoot, res.TargetPath, false); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
-	replacing := overwrite && pathExists(res.TargetPath)
-	backupPath := ""
-
+	replacing := false
+	if overwrite {
+		exists, err := checkPathExists(res.TargetPath)
+		if err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
+		replacing = exists
+	}
 	if dryRun {
 		res.Status = statusDryRun
 		if replacing {
@@ -171,44 +188,7 @@ func (d *Dispatcher) processFileWithRoot(filePath, incomingDir, srcRoot string, 
 		}
 		return res
 	}
-	if _, err := SafeMkdirAll(destRoot, destDir); err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return res
-	}
-	if err := CheckSourceFileSafe(srcRoot, filePath); err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return res
-	}
-	if _, err := ValidatePathWithinRoot(destRoot, res.TargetPath, false); err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return res
-	}
-	if replacing && d.Undo != nil {
-		backup, err := d.Undo.Backup(res.TargetPath, incomingDir)
-		if err != nil {
-			res.Status, res.Message = statusError, err.Error()
-			return res
-		}
-		backupPath = backup
-	}
-	if replacing {
-		if err := overwriteFile(filePath, res.TargetPath); err != nil {
-			res.Status, res.Message = statusError, err.Error()
-			return res
-		}
-		res.Message = withNote(note, "[ЗАМЕНЁН] "+res.TargetPath)
-	} else if err := moveFile(filePath, res.TargetPath); err != nil {
-		res.Status, res.Message = statusError, err.Error()
-		return res
-	}
-	res.Status = statusMoved
-	if isQuarantine {
-		res.Status = statusQuarantine
-	}
-	if d.Undo != nil {
-		d.Undo.Add(UndoRecord{Src: filePath, Dst: res.TargetPath, BackupPath: backupPath, Action: "move"})
-	}
-	return res
+	return d.commitDispatchMove(filePath, incomingDir, srcRoot, destDir, destRoot, note, replacing, isQuarantine, res)
 }
 
 // ProcessBatch dispatches every visible regular file in incomingDir.

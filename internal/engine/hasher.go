@@ -105,26 +105,40 @@ func NextSequenceNumber(destDir string) int {
 }
 
 // FindExistingTargetName reports the base name when destDir already holds a
-// file under exactly that name. Plain files and already-numbered files are
-// treated as duplicates; only unnumbered auto-numbered files fall through to
-// the sequence/copy logic.
+// file under exactly that name.
 func FindExistingTargetName(srcFilename, destDir string, autoNumber bool) (string, bool) {
-	name := filepath.Base(srcFilename)
-	if autoNumber && !leadingSeqPattern.MatchString(name) {
+	name, ok, err := findExistingTargetNameChecked(srcFilename, destDir, autoNumber)
+	if err != nil {
 		return "", false
 	}
-	if pathExists(filepath.Join(destDir, name)) {
-		return name, true
+	return name, ok
+}
+
+func findExistingTargetNameChecked(srcFilename, destDir string, autoNumber bool) (string, bool, error) {
+	name := filepath.Base(srcFilename)
+	if autoNumber && !leadingSeqPattern.MatchString(name) {
+		return "", false, nil
 	}
-	return "", false
+	exists, err := checkPathExists(filepath.Join(destDir, name))
+	if err != nil {
+		return "", false, err
+	}
+	if exists {
+		return name, true, nil
+	}
+	return "", false, nil
 }
 
 // ResolveTargetFilename builds the destination path for srcFilename.
-// When autoNumber is set the file is prefixed with the next sequence number
-// unless it already carries a space/underscore/hyphen prefix of its own;
-// on collision a defensive _copyN suffix keeps the existing file intact
-// (callers normally pre-check with FindExistingTargetName).
 func ResolveTargetFilename(srcFilename, destDir string, autoNumber bool) string {
+	target, err := resolveTargetFilenameChecked(srcFilename, destDir, autoNumber)
+	if err != nil {
+		return filepath.Join(destDir, filepath.Base(srcFilename))
+	}
+	return target
+}
+
+func resolveTargetFilenameChecked(srcFilename, destDir string, autoNumber bool) (string, error) {
 	baseName := filepath.Base(srcFilename)
 	name := baseName
 	if autoNumber && !leadingSeqPattern.MatchString(baseName) {
@@ -132,17 +146,26 @@ func ResolveTargetFilename(srcFilename, destDir string, autoNumber bool) string 
 	}
 
 	target := filepath.Join(destDir, name)
-	if !pathExists(target) {
-		return target
+	exists, err := checkPathExists(target)
+	if err != nil {
+		return "", err
+	}
+	if !exists {
+		return target, nil
 	}
 	ext := filepath.Ext(name)
 	base := strings.TrimSuffix(name, ext)
-	for i := 1; ; i++ {
+	for i := 1; i <= 10000; i++ {
 		candidate := filepath.Join(destDir, fmt.Sprintf("%s_copy%d%s", base, i, ext))
-		if !pathExists(candidate) {
-			return candidate
+		exists, err := checkPathExists(candidate)
+		if err != nil {
+			return "", err
+		}
+		if !exists {
+			return candidate, nil
 		}
 	}
+	return "", fmt.Errorf("слишком много копий с именем %s", name)
 }
 
 func isDirectory(path string) bool {
@@ -150,7 +173,18 @@ func isDirectory(path string) bool {
 	return err == nil && info.IsDir()
 }
 
+func checkPathExists(path string) (bool, error) {
+	_, err := os.Lstat(path)
+	if err == nil {
+		return true, nil
+	}
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	return false, err
+}
+
 func pathExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
+	exists, err := checkPathExists(path)
+	return err == nil && exists
 }

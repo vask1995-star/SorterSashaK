@@ -77,7 +77,16 @@ func FetchMatchingEmails(folderPath string, daysBack int, onlyUnread bool, destD
 			}
 			continue
 		}
-		name := uniqueName(destDir, msgFileName(candidate.Subject, len(results)+1), used)
+		name, err := uniqueName(destDir, msgFileName(candidate.Subject, len(results)+1), used)
+		if err != nil {
+			results = append(results, models.DispatchResult{
+				FileName: msgFileName(candidate.Subject, len(results)+1),
+				WellID:   joinIDs(pad, well),
+				Status:   "ERROR",
+				Message:  err.Error(),
+			})
+			continue
+		}
 		items = append(items, exportItem{ID: candidate.EntryID, File: name})
 		pending = append(pending, len(results))
 		results = append(results, models.DispatchResult{
@@ -100,17 +109,27 @@ func FetchMatchingEmails(folderPath string, daysBack int, onlyUnread bool, destD
 		}
 		return results, nil
 	}
+	applySavedResults(results, items, pending, saved, destDir)
+	return results, nil
+}
+
+func applySavedResults(results []models.DispatchResult, items []exportItem, pending []int, saved map[string]savedWire, destDir string) {
 	for i, index := range pending {
-		name, ok := saved[items[i].ID]
+		entry, ok := saved[items[i].ID]
 		if !ok {
 			results[index].Status = "ERROR"
 			results[index].Message = "письмо не сохранено Outlook"
 			continue
 		}
-		results[index].FileName = name
-		results[index].TargetPath = filepath.Join(destDir, name)
+		if entry.File != "" {
+			results[index].FileName = entry.File
+			results[index].TargetPath = filepath.Join(destDir, entry.File)
+		}
+		if entry.Error != "" {
+			results[index].Status = "ERROR"
+			results[index].Message = entry.Error
+		}
 	}
-	return results, nil
 }
 
 func listCandidates(query folderQuery) ([]models.OutlookCandidate, error) {
@@ -121,15 +140,19 @@ func listCandidates(query folderQuery) ([]models.OutlookCandidate, error) {
 	return decodeCandidates(output)
 }
 
-func exportEmails(destDir string, items []exportItem) (map[string]string, error) {
+func exportEmails(destDir string, items []exportItem) (map[string]savedWire, error) {
 	output, err := runPowerShell(exportScript, exportQuery{Dest: destDir, Items: items})
 	if err != nil {
 		return nil, err
 	}
-	saved := make(map[string]string, len(items))
-	for _, entry := range decodeSaved(output) {
-		if entry.ID != "" && entry.File != "" {
-			saved[entry.ID] = entry.File
+	entries, err := decodeSaved(output)
+	if err != nil {
+		return nil, err
+	}
+	saved := make(map[string]savedWire, len(items))
+	for _, entry := range entries {
+		if entry.ID != "" {
+			saved[entry.ID] = entry
 		}
 	}
 	return saved, nil

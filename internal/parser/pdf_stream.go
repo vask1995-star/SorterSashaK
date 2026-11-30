@@ -8,17 +8,21 @@ import (
 	"io"
 )
 
-const maxPDFText = 32 << 10
+const (
+	maxPDFText         = 32 << 10
+	maxPDFStreams      = 256
+	maxPDFInflateTotal = 2 << 20
+)
 
 type pdfStream struct {
 	data  []byte
 	flate bool
 }
 
-// pdfStreams collects "stream ... endstream" payloads and flags zlib ones.
+// pdfStreams collects up to maxPDFStreams "stream ... endstream" payloads.
 func pdfStreams(data []byte) []pdfStream {
 	var out []pdfStream
-	for offset := 0; offset < len(data); {
+	for offset := 0; offset < len(data) && len(out) < maxPDFStreams; {
 		idx := bytes.Index(data[offset:], []byte("stream"))
 		if idx < 0 {
 			break
@@ -52,7 +56,13 @@ func pdfStreams(data []byte) []pdfStream {
 	return out
 }
 
-func inflate(data []byte) []byte {
+func inflateLimited(data []byte, limit int64) []byte {
+	if limit <= 0 {
+		return nil
+	}
+	if limit > maxPDFText {
+		limit = maxPDFText
+	}
 	r, err := zlib.NewReader(bytes.NewReader(data))
 	if err != nil {
 		return nil
@@ -60,6 +70,6 @@ func inflate(data []byte) []byte {
 	defer r.Close()
 
 	var out bytes.Buffer
-	_, _ = io.Copy(&out, io.LimitReader(r, maxPDFText))
+	_, _ = io.Copy(&out, io.LimitReader(r, limit))
 	return out.Bytes()
 }

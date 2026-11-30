@@ -99,3 +99,45 @@ func documentText(filePath string) string {
 	}
 	return ""
 }
+
+func (d *Dispatcher) commitDispatchMove(filePath, incomingDir, srcRoot, destDir, destRoot, note string, replacing, isQuarantine bool, res models.DispatchResult) models.DispatchResult {
+	if _, err := SafeMkdirAll(destRoot, destDir); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	if err := CheckSourceFileSafe(srcRoot, filePath); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	if _, err := ValidatePathWithinRoot(destRoot, res.TargetPath, false); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	backupPath := ""
+	if replacing && d.Undo != nil {
+		backup, err := d.Undo.Backup(res.TargetPath, incomingDir)
+		if err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
+		backupPath = backup
+	}
+	if replacing {
+		if err := overwriteFile(filePath, res.TargetPath); err != nil {
+			res.Status, res.Message = statusError, err.Error()
+			return res
+		}
+		res.Message = withNote(note, "[ЗАМЕНЁН] "+res.TargetPath)
+	} else if err := moveFile(filePath, res.TargetPath); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	res.Status = statusMoved
+	if isQuarantine {
+		res.Status = statusQuarantine
+	}
+	if d.Undo != nil {
+		d.Undo.Add(UndoRecord{Src: filePath, Dst: res.TargetPath, BackupPath: backupPath, Action: "move"})
+	}
+	return res
+}
