@@ -2,7 +2,7 @@ package engine
 
 import (
 	"encoding/json"
-	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -19,26 +19,52 @@ type UndoRecord struct {
 
 // LastRunManifest is persisted to last_run.json next to rules.json.
 type LastRunManifest struct {
-	Timestamp string       `json:"timestamp"`
-	Records   []UndoRecord `json:"records"`
+	Timestamp   string       `json:"timestamp"`
+	BaseRoot    string       `json:"base_root,omitempty"`
+	IncomingDir string       `json:"incoming_dir,omitempty"`
+	Records     []UndoRecord `json:"records"`
 }
 
 // UndoRecorder accumulates live moves during one dispatch run.
 type UndoRecorder struct {
-	Records []UndoRecord
+	BaseRoot    string
+	IncomingDir string
+	Records     []UndoRecord
 }
 
 func NewUndoRecorder() *UndoRecorder { return &UndoRecorder{} }
 
-// Backup copies an existing destination into <srcDir>/_UNDO_BACKUP.
-func (r *UndoRecorder) Backup(dst, srcDir string) (string, error) {
-	dir := filepath.Join(srcDir, "_UNDO_BACKUP")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+// SetRoots records the allowed roots used during this dispatch run.
+func (r *UndoRecorder) SetRoots(baseRoot, incomingDir string) {
+	if r == nil {
+		return
+	}
+	if baseRoot != "" {
+		r.BaseRoot = baseRoot
+	}
+	if incomingDir != "" {
+		r.IncomingDir = incomingDir
+	}
+}
+
+// Backup copies an existing destination into <backupRoot>/_UNDO_BACKUP via temp staging.
+func (r *UndoRecorder) Backup(dst, backupRoot string) (string, error) {
+	if err := CheckSourceFileSafe("", dst); err != nil {
+		return "", err
+	}
+	dir := filepath.Join(backupRoot, "_UNDO_BACKUP")
+	if _, err := SafeMkdirAll(backupRoot, dir); err != nil {
 		return "", err
 	}
 	name := time.Now().Format("20060102_150405_000000000") + "_" + filepath.Base(dst)
+	if err := ValidateSafeSegment(filepath.Base(name)); err != nil {
+		return "", err
+	}
 	path := filepath.Join(dir, name)
-	if err := copyFile(dst, path); err != nil {
+	if _, err := ValidatePathWithinRoot(backupRoot, path, false); err != nil {
+		return "", err
+	}
+	if err := copyFileAtomic(dst, path); err != nil {
 		return "", err
 	}
 	return path, nil
@@ -56,21 +82,39 @@ func (r *UndoRecorder) Add(record UndoRecord) {
 func (r *UndoRecorder) Manifest() LastRunManifest {
 	manifest := LastRunManifest{Timestamp: time.Now().Format(time.RFC3339)}
 	if r != nil {
+		manifest.BaseRoot = r.BaseRoot
+		manifest.IncomingDir = r.IncomingDir
 		manifest.Records = append([]UndoRecord{}, r.Records...)
 	}
 	return manifest
 }
 
-// SaveLastRun writes the manifest with stable formatting.
+// SaveLastRun writes the manifest atomically with stable formatting.
 func SaveLastRun(path string, manifest LastRunManifest) error {
 	data, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(data, '\n'), 0o644)
+	tmp, err := os.CreateTemp(dir, ".tmp-lastrun-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	_, writeErr := tmp.Write(append(data, '\n'))
+	closeErr := tmp.Close()
+	if writeErr != nil {
+		_ = os.Remove(tmpName)
+		return writeErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(tmpName)
+		return closeErr
+	}
+	return overwriteFile(tmpName, path)
 }
 
 // LoadLastRun reads last_run.json; a missing file returns (nil, nil).
@@ -89,83 +133,34 @@ func LoadLastRun(path string) (*LastRunManifest, error) {
 	return &manifest, nil
 }
 
-// UndoLastRun rolls back every recorded move in reverse order.
-func UndoLastRun(manifestPath string) ([]string, error) {
-	manifest, err := LoadLastRun(manifestPath)
-	if err != nil {
-		return nil, err
-	}
-	if manifest == nil || len(manifest.Records) == 0 {
-		return nil, errors.New("нет данных для отката")
-	}
-
-	logs := make([]string, 0, len(manifest.Records))
-	for i := len(manifest.Records) - 1; i >= 0; i-- {
-		record := manifest.Records[i]
-		if record.Dst == "" {
-			continue
-		}
-		if record.Src == "" {
-			if record.Action != "delete" {
-				continue
-			}
-			if err := os.Remove(record.Dst); err == nil {
-				logs = append(logs, "удалён распакованный файл: "+record.Dst)
-			} else if !os.IsNotExist(err) {
-				logs = append(logs, "ошибка удаления: "+record.Dst+": "+err.Error())
-			}
-			continue
-		}
-		if _, err := os.Stat(record.Dst); err != nil {
-			if os.IsNotExist(err) {
-				logs = append(logs, "пропуск (файл уже отсутствует): "+record.Dst)
-				continue
-			}
-			logs = append(logs, "ошибка доступа: "+record.Dst+": "+err.Error())
-			continue
-		}
-		if err := os.MkdirAll(filepath.Dir(record.Src), 0o755); err != nil {
-			logs = append(logs, "ошибка каталога: "+err.Error())
-			continue
-		}
-		if err := moveFile(record.Dst, record.Src); err != nil {
-			logs = append(logs, "ошибка возврата: "+record.Dst+": "+err.Error())
-			continue
-		}
-		logs = append(logs, "возвращён: "+record.Dst+" -> "+record.Src)
-		if record.BackupPath == "" {
-			continue
-		}
-		if _, err := os.Stat(record.BackupPath); err != nil {
-			continue
-		}
-		if err := moveFile(record.BackupPath, record.Dst); err != nil {
-			logs = append(logs, "ошибка восстановления замены: "+record.Dst+": "+err.Error())
-			continue
-		}
-		logs = append(logs, "восстановлен заменённый файл: "+record.Dst)
-	}
-
-	if err := os.Remove(manifestPath); err != nil && !os.IsNotExist(err) {
-		return logs, err
-	}
-	return logs, nil
-}
-
-func copyFile(src, dst string) error {
+func copyFileAtomic(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {
 		return err
 	}
-	defer in.Close()
-
-	out, err := os.Create(dst)
+	dir := filepath.Dir(dst)
+	tmp, err := os.CreateTemp(dir, ".tmp-backup-*")
 	if err != nil {
+		_ = in.Close()
 		return err
 	}
-	if _, err = io.Copy(out, in); err != nil {
-		out.Close()
-		return err
+	tmpName := tmp.Name()
+	_, copyErr := io.Copy(tmp, in)
+	closeInErr := in.Close()
+	closeTmpErr := tmp.Close()
+	if copyErr != nil || closeInErr != nil || closeTmpErr != nil {
+		_ = os.Remove(tmpName)
+		if copyErr != nil {
+			return copyErr
+		}
+		if closeInErr != nil {
+			return closeInErr
+		}
+		return closeTmpErr
 	}
-	return out.Close()
+	if err := promoteExclusive(tmpName, dst, defaultMoveOps); err != nil {
+		_ = os.Remove(tmpName)
+		return fmt.Errorf("backup promote %s: %w", dst, err)
+	}
+	return nil
 }

@@ -14,9 +14,17 @@ import (
 // unless the document explicitly talks about a pad or well.
 var padMarkerPattern = regexp.MustCompile(`(?i)(куст|скв|well|pad)`)
 
-// deleteByRule removes obsolete files instead of filing them.
-func deleteByRule(filePath, fileName string, dryRun bool) models.DispatchResult {
-	res := models.DispatchResult{FileName: fileName}
+// deleteByRule removes obsolete files inside allowedRoot instead of filing them.
+func deleteByRule(filePath, fileName, allowedRoot string, dryRun bool) models.DispatchResult {
+	res := models.DispatchResult{FileName: fileName, SourcePath: filePath}
+	if allowedRoot == "" {
+		res.Status, res.Message = statusError, "удаление по правилу запрещено без разрешённого каталога"
+		return res
+	}
+	if err := CheckSourceFileSafe(allowedRoot, filePath); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
 	if dryRun {
 		res.Status = statusDryRun
 		res.Message = "[УДАЛЕНИЕ ПО ПРАВИЛУ] " + fileName

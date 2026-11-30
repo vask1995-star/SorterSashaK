@@ -63,16 +63,19 @@ func (d *Dispatcher) processFileRows(filePath, incomingDir string, dryRun bool, 
 // processFile routes one file; inheritName carries pad/well/run context from an
 // archive filename when the extracted entry itself has no identifiers.
 func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inheritName string) models.DispatchResult {
+	return d.processFileWithRoot(filePath, incomingDir, incomingDir, dryRun, inheritName)
+}
+
+func (d *Dispatcher) processFileWithRoot(filePath, incomingDir, srcRoot string, dryRun bool, inheritName string) models.DispatchResult {
 	fileName := filepath.Base(filePath)
-	srcRoot := incomingDir
-	if inheritName != "" {
-		srcRoot = ""
-	}
 	if err := CheckSourceFileSafe(srcRoot, filePath); err != nil {
 		return models.DispatchResult{FileName: fileName, SourcePath: filePath, Status: statusError, Message: err.Error()}
 	}
 	if err := ValidateSafeSegment(fileName); err != nil {
 		return models.DispatchResult{FileName: fileName, SourcePath: filePath, Status: statusError, Message: err.Error()}
+	}
+	if d.Undo != nil && !dryRun {
+		d.Undo.SetRoots(d.BaseRoot, incomingDir)
 	}
 	pad, well := parser.ExtractPadAndWell(fileName, d.Rules.ActivePads)
 	runHint := ""
@@ -88,7 +91,7 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	sub = withSectionSubfolder(sub, filePath, fileName, rule)
 
 	if deleteFile {
-		return deleteByRule(filePath, fileName, dryRun)
+		return deleteByRule(filePath, fileName, srcRoot, dryRun)
 	}
 	if pad == "" && well == "" {
 		pad, well = entityFromContent(filePath, d.Rules.ActivePads)
@@ -181,7 +184,7 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 		return res
 	}
 	if replacing && d.Undo != nil {
-		backup, err := d.Undo.Backup(res.TargetPath, filepath.Dir(filePath))
+		backup, err := d.Undo.Backup(res.TargetPath, incomingDir)
 		if err != nil {
 			res.Status, res.Message = statusError, err.Error()
 			return res

@@ -116,6 +116,9 @@ func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) []
 	}
 	inheritName := archiveInheritName(base, files, d.Rules.ActivePads)
 
+	if d.Undo != nil && !dryRun {
+		d.Undo.SetRoots(d.BaseRoot, incomingDir)
+	}
 	rows := make([]models.DispatchResult, 0, len(files)+1)
 	for _, file := range files {
 		if strings.HasPrefix(filepath.Base(file), ".") {
@@ -126,7 +129,7 @@ func (d *Dispatcher) processArchiveFile(src, incomingDir string, dryRun bool) []
 		if d.isChecklistNestedArchive(file) {
 			produced = d.processNestedChecklistArchive(file, incomingDir, inheritName, dryRun)
 		} else {
-			produced = []models.DispatchResult{d.processFile(file, incomingDir, dryRun, inheritName)}
+			produced = []models.DispatchResult{d.processFileWithRoot(file, incomingDir, tmp, dryRun, inheritName)}
 		}
 		d.markArchiveArtifacts(start)
 		for _, row := range produced {
