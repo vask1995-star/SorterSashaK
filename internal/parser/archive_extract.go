@@ -2,16 +2,26 @@ package parser
 
 import (
 	"archive/zip"
-	"errors"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"unicode/utf8"
 )
+
+type archiveLimits struct {
+	maxFiles      int
+	maxFileBytes  int64
+	maxTotalBytes int64
+}
+
+var defaultArchiveLimits = archiveLimits{
+	maxFiles:      2048,
+	maxFileBytes:  64 << 20,
+	maxTotalBytes: 256 << 20,
+}
 
 // cp866High maps OEM CP866 bytes 0x80..0xFF onto Unicode. Russian Windows
 // archivers often store names in CP866 without the UTF-8 flag.
@@ -45,6 +55,10 @@ func DecodeZipEntryName(f *zip.File) string {
 
 // ListArchiveEntries returns decoded file entry names without extracting.
 func ListArchiveEntries(src string) ([]string, error) {
+	return listArchiveEntriesWithLimit(src, defaultArchiveLimits.maxFiles)
+}
+
+func listArchiveEntriesWithLimit(src string, maxFiles int) ([]string, error) {
 	if strings.ToLower(filepath.Ext(src)) != ".zip" {
 		return nil, fmt.Errorf("список файлов доступен только для .zip: %s", filepath.Base(src))
 	}
@@ -54,11 +68,21 @@ func ListArchiveEntries(src string) ([]string, error) {
 	}
 	defer reader.Close()
 
+	if len(reader.File) > maxFiles {
+		return nil, fmt.Errorf("превышен лимит записей в архиве (%d > %d)", len(reader.File), maxFiles)
+	}
 	names := make([]string, 0, len(reader.File))
 	for _, entry := range reader.File {
-		name := strings.TrimSpace(filepath.ToSlash(DecodeZipEntryName(entry)))
+		if isUnsafeZipMode(entry.Mode()) {
+			return nil, fmt.Errorf("запрещена ссылка или спецфайл в архиве: %s", DecodeZipEntryName(entry))
+		}
+		decoded := DecodeZipEntryName(entry)
+		name := strings.TrimSpace(filepath.ToSlash(decoded))
 		if name == "" || strings.HasSuffix(name, "/") || strings.HasPrefix(filepath.Base(name), ".") {
 			continue
+		}
+		if _, err := safeArchivePath(".", name); err != nil {
+			return nil, err
 		}
 		names = append(names, name)
 	}
@@ -77,15 +101,19 @@ func IsArchive(name string) bool {
 // ExtractArchive unpacks every file of a .zip/.rar archive into destDir and
 // returns the extracted paths. RAR support relies on WinRAR/UnRAR/7z.
 func ExtractArchive(src, destDir string) ([]string, error) {
+	return extractArchiveWithLimits(src, destDir, defaultArchiveLimits)
+}
+
+func extractArchiveWithLimits(src, destDir string, limits archiveLimits) ([]string, error) {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return nil, err
 	}
 	var err error
 	switch strings.ToLower(filepath.Ext(src)) {
 	case ".zip":
-		err = extractZip(src, destDir)
+		err = extractZipWithLimits(src, destDir, limits)
 	case ".rar":
-		err = extractRAR(src, destDir)
+		err = extractRARWithLimits(src, destDir, limits)
 	default:
 		err = fmt.Errorf("неподдерживаемый архив: %s", filepath.Base(src))
 	}
@@ -95,105 +123,87 @@ func ExtractArchive(src, destDir string) ([]string, error) {
 	return listExtracted(destDir)
 }
 
-func extractZip(src, destDir string) error {
+func extractZipWithLimits(src, destDir string, limits archiveLimits) error {
 	reader, err := zip.OpenReader(src)
 	if err != nil {
 		return err
 	}
 	defer reader.Close()
 
+	if len(reader.File) > limits.maxFiles {
+		return fmt.Errorf("превышен лимит записей в архиве (%d > %d)", len(reader.File), limits.maxFiles)
+	}
+	var totalBytes int64
 	for _, entry := range reader.File {
+		if isUnsafeZipMode(entry.Mode()) {
+			return fmt.Errorf("запрещена ссылка или спецфайл в архиве: %s", DecodeZipEntryName(entry))
+		}
 		if entry.FileInfo().IsDir() {
 			continue
+		}
+		if entry.UncompressedSize64 > uint64(limits.maxFileBytes) {
+			return fmt.Errorf("файл в архиве превышает лимит размера: %s", DecodeZipEntryName(entry))
 		}
 		target, err := safeArchivePath(destDir, DecodeZipEntryName(entry))
 		if err != nil {
 			return err
 		}
+		if err := ensureNoSymlinkChain(destDir, target); err != nil {
+			return err
+		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
-		if err := writeZipEntry(entry, target); err != nil {
+		written, err := writeZipEntryLimited(entry, target, limits.maxFileBytes, limits.maxTotalBytes-totalBytes)
+		if err != nil {
 			return err
 		}
+		totalBytes += written
 	}
 	return nil
 }
 
-func writeZipEntry(entry *zip.File, target string) error {
+func isUnsafeZipMode(mode os.FileMode) bool {
+	return mode&(os.ModeSymlink|os.ModeDevice|os.ModeNamedPipe|os.ModeSocket|os.ModeIrregular) != 0
+}
+
+func writeZipEntryLimited(entry *zip.File, target string, maxFile, remaining int64) (int64, error) {
+	if remaining <= 0 {
+		return 0, fmt.Errorf("превышен общий лимит распаковки архива")
+	}
+	capBytes := maxFile
+	if remaining < capBytes {
+		capBytes = remaining
+	}
 	in, err := entry.Open()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer in.Close()
-	out, err := os.Create(target)
+
+	out, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return err
+	written, copyErr := io.Copy(out, io.LimitReader(in, capBytes+1))
+	closeErr := out.Close()
+	if copyErr != nil {
+		_ = os.Remove(target)
+		return 0, copyErr
 	}
-	return out.Close()
-}
-
-type rarTool struct {
-	path  string
-	seven bool
-}
-
-func extractRAR(src, destDir string) error {
-	tool, err := findRARTool()
-	if err != nil {
-		return err
+	if closeErr != nil {
+		_ = os.Remove(target)
+		return 0, closeErr
 	}
-	dest := destDir + string(os.PathSeparator)
-	var args []string
-	if tool.seven {
-		args = []string{"x", "-y", "-o" + destDir, src}
-	} else {
-		args = []string{"x", "-y", "-o+", src, dest}
+	if written > maxFile {
+		_ = os.Remove(target)
+		return 0, fmt.Errorf("файл в архиве превышает лимит размера (Zip Bomb): %s", entry.Name)
 	}
-	cmd := exec.Command(tool.path, args...)
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%s: %v (%s)", filepath.Base(tool.path), err, strings.TrimSpace(string(output)))
+	if written > remaining {
+		_ = os.Remove(target)
+		return 0, fmt.Errorf("превышен общий лимит распаковки архива (Zip Bomb)")
 	}
-	return nil
-}
-
-func findRARTool() (rarTool, error) {
-	for _, name := range []string{"WinRAR.exe", "UnRAR.exe", "7z.exe"} {
-		if path, err := exec.LookPath(name); err == nil {
-			return rarTool{path: path, seven: strings.EqualFold(name, "7z.exe")}, nil
-		}
-	}
-	roots := []string{`C:\Program Files\WinRAR`, `C:\Program Files (x86)\WinRAR`}
-	for _, root := range roots {
-		for _, name := range []string{"WinRAR.exe", "UnRAR.exe", "7z.exe"} {
-			path := filepath.Join(root, name)
-			if _, err := os.Stat(path); err == nil {
-				return rarTool{path: path, seven: strings.EqualFold(name, "7z.exe")}, nil
-			}
-		}
-	}
-	if path, err := exec.LookPath("7z"); err == nil {
-		return rarTool{path: path, seven: true}, nil
-	}
-	return rarTool{}, errors.New("не найден WinRAR.exe / UnRAR.exe / 7z.exe для распаковки .rar")
-}
-
-func safeArchivePath(destDir, name string) (string, error) {
-	clean := filepath.Clean(filepath.FromSlash(name))
-	if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(os.PathSeparator)) {
-		return "", fmt.Errorf("небезопасный путь в архиве: %s", name)
-	}
-	target := filepath.Join(destDir, clean)
-	rel, err := filepath.Rel(destDir, target)
-	if err != nil || strings.HasPrefix(rel, "..") {
-		return "", fmt.Errorf("небезопасный путь в архиве: %s", name)
-	}
-	return target, nil
+	return written, nil
 }
 
 func listExtracted(root string) ([]string, error) {

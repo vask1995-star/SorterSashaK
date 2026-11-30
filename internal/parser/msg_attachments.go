@@ -3,6 +3,7 @@
 package parser
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,60 +41,116 @@ func ExtractMSGAttachments(msgPath string) ([]MSGAttachment, error) {
 	if err != nil {
 		return nil, err
 	}
-	return f.attachments(raw), nil
+	return f.attachments(raw)
 }
 
 // attachments collects every __attach_version1.0_# storage of the root folder.
-func (f *cfbFile) attachments(raw []byte) []MSGAttachment {
+func (f *cfbFile) attachments(raw []byte) ([]MSGAttachment, error) {
 	var out []MSGAttachment
-	f.forEachChild(f.entries[0].child, 0, func(e *cfbEntry) {
-		if e.kind != 1 || !strings.HasPrefix(strings.ToLower(e.name), attachStoragePrefix) {
+	var firstErr error
+	visited := make(map[uint32]bool)
+	steps := 0
+	f.forEachChild(f.entries[0].child, 0, visited, &steps, func(e *cfbEntry) {
+		if firstErr != nil || e.kind != 1 || !strings.HasPrefix(strings.ToLower(e.name), attachStoragePrefix) {
 			return
 		}
-		if att := f.attachment(raw, e.child); att != nil {
+		att, err := f.attachment(raw, e.child)
+		if err != nil {
+			firstErr = err
+			return
+		}
+		if att != nil {
 			out = append(out, *att)
 		}
 	})
-	return out
+	if firstErr != nil {
+		return nil, firstErr
+	}
+	return out, nil
 }
 
 // attachment reads PidTagAttachLongFilename/Filename and PidTagAttachDataBinary.
-func (f *cfbFile) attachment(raw []byte, child uint32) *MSGAttachment {
+func (f *cfbFile) attachment(raw []byte, child uint32) (*MSGAttachment, error) {
 	var longName, shortName string
 	var data []byte
-	f.forEachChild(child, 0, func(e *cfbEntry) {
+	var streamErr error
+	visited := make(map[uint32]bool)
+	steps := 0
+	f.forEachChild(child, 0, visited, &steps, func(e *cfbEntry) {
+		if streamErr != nil {
+			return
+		}
 		switch strings.ToLower(e.name) {
 		case "__substg1.0_3707001f":
-			longName = decodeWideName(f.stream(raw, *e))
+			b, err := f.stream(raw, *e)
+			if err != nil {
+				streamErr = err
+				return
+			}
+			longName = decodeWideName(b)
 		case "__substg1.0_3704001f":
-			shortName = decodeWideName(f.stream(raw, *e))
+			b, err := f.stream(raw, *e)
+			if err != nil {
+				streamErr = err
+				return
+			}
+			shortName = decodeWideName(b)
 		case "__substg1.0_3707001e":
 			if longName == "" {
-				longName = decodeAnsiName(f.stream(raw, *e))
+				b, err := f.stream(raw, *e)
+				if err != nil {
+					streamErr = err
+					return
+				}
+				longName = decodeAnsiName(b)
 			}
 		case "__substg1.0_3704001e":
 			if shortName == "" {
-				shortName = decodeAnsiName(f.stream(raw, *e))
+				b, err := f.stream(raw, *e)
+				if err != nil {
+					streamErr = err
+					return
+				}
+				shortName = decodeAnsiName(b)
 			}
 		case "__substg1.0_37010102":
-			data = f.stream(raw, *e)
+			b, err := f.stream(raw, *e)
+			if err != nil {
+				streamErr = err
+				return
+			}
+			data = b
 		}
 	})
+	if streamErr != nil {
+		return nil, streamErr
+	}
 	name := longName
 	if name == "" {
 		name = shortName
 	}
 	if len(data) == 0 || isInlineImage(name) {
-		return nil
+		return nil, nil
 	}
 	if name == "" {
 		name = "attachment.bin"
 	}
-	return &MSGAttachment{Name: filepath.Base(normalizeAttachmentName(name)), Data: data}
+	safeName, err := validateAttachmentName(name)
+	if err != nil {
+		return nil, err
+	}
+	return &MSGAttachment{Name: safeName, Data: data}, nil
 }
 
-func normalizeAttachmentName(name string) string {
-	return strings.TrimSpace(strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(name))
+func validateAttachmentName(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if err := validateSafeFileSegment(name); err != nil {
+		return "", fmt.Errorf("небезопасное имя вложения %q: %w", raw, err)
+	}
+	if _, err := safeArchivePath(".", name); err != nil {
+		return "", fmt.Errorf("небезопасное имя вложения %q: %w", raw, err)
+	}
+	return name, nil
 }
 
 func isInlineImage(name string) bool {
