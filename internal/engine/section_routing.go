@@ -20,7 +20,7 @@ func withSectionSubfolder(sub, filePath, fileName string, rule *models.CategoryR
 			section = parser.ExtractSectionFromText("", body)
 		}
 	}
-	if section == "" || strings.HasSuffix(sub, "/"+section) {
+	if section == "" || strings.HasSuffix(sub, "/"+section) || ValidateSafeSegment(section) != nil {
 		return sub
 	}
 	return sub + "/" + section

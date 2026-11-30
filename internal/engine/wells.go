@@ -1,83 +1,89 @@
 package engine
 
 import (
+	"fmt"
 	"path/filepath"
-	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 )
 
-var zspoPrefixPattern = regexp.MustCompile(`^(\d{6,12})-`)
-
-// wellEntry pairs a well ID with the leading ZSPO number of its directory.
-type wellEntry struct {
-	well string
-	zspo int64
-}
-
-func parseZSPO(dirName string) int64 {
-	match := zspoPrefixPattern.FindStringSubmatch(dirName)
-	if match == nil {
-		return 0
-	}
-	n, err := strconv.ParseInt(match[1], 10, 64)
-	if err != nil {
-		return 0
-	}
-	return n
-}
-
-// isNewerWell reports whether cand is a later well than best: by ZSPO when both
-// carry one, otherwise lexicographically to preserve plain "Well W-NN" order.
-func isNewerWell(cand, best wellEntry) bool {
-	if cand.zspo > 0 && best.zspo > 0 && cand.zspo != best.zspo {
-		return cand.zspo > best.zspo
-	}
-	if (cand.zspo > 0) != (best.zspo > 0) {
-		return cand.zspo > 0
-	}
-	return cand.well > best.well
-}
-
-func latestWell(wells []wellEntry) wellEntry {
-	best := wells[0]
-	for _, cand := range wells[1:] {
-		if isNewerWell(cand, best) {
-			best = cand
-		}
-	}
-	return best
-}
-
 // ResolveDestinationDir maps an entity and category onto a target folder.
 func (d *Dispatcher) ResolveDestinationDir(incomingDir, pad, well, targetSubfolder string) (string, bool) {
+	dest, isQuarantine, err := d.resolveDestinationDirChecked(incomingDir, pad, well, targetSubfolder)
+	if err != nil {
+		return "", true
+	}
+	return dest, isQuarantine
+}
+
+func (d *Dispatcher) resolveDestinationDirChecked(incomingDir, pad, well, targetSubfolder string) (string, bool, error) {
+	if _, err := ValidatePathWithinRoot(incomingDir, incomingDir, true); err != nil {
+		return "", true, fmt.Errorf("небезопасный входящий каталог: %w", err)
+	}
 	unresolvedRoot := filepath.Join(incomingDir, "_UNRESOLVED")
 
 	if targetSubfolder == "_UNCLASSIFIED" {
 		entity := "UNKNOWN_ENTITY"
 		if well != "" {
+			if err := ValidateSafeSegment(well); err != nil {
+				return "", true, err
+			}
 			entity = well
 		} else if pad != "" {
+			if err := ValidateSafeSegment("PAD_" + pad); err != nil {
+				return "", true, err
+			}
 			entity = "PAD_" + pad
 		}
-		return filepath.Join(unresolvedRoot, "UNCLASSIFIED_RULES", entity), true
+		dest := filepath.Join(unresolvedRoot, "UNCLASSIFIED_RULES", entity)
+		clean, err := ValidatePathWithinRoot(incomingDir, dest, false)
+		return clean, true, err
 	}
 
+	if targetSubfolder != "" {
+		if err := ValidateRelativeSubpath(targetSubfolder); err != nil {
+			return "", true, err
+		}
+	}
 	sub := filepath.FromSlash(targetSubfolder)
 	if well != "" {
 		if wellPath, ok := d.lookupWell(well); ok {
-			return filepath.Join(wellPath, sub), false
+			dest := filepath.Join(wellPath, sub)
+			root := d.wellRootFor(wellPath)
+			clean, err := ValidatePathWithinRoot(root, dest, true)
+			return clean, false, err
 		}
-		return filepath.Join(unresolvedRoot, "WELL_NOT_FOUND_ON_DISK", "WELL_"+well), true
+		if err := ValidateSafeSegment("WELL_" + well); err != nil {
+			return "", true, err
+		}
+		dest := filepath.Join(unresolvedRoot, "WELL_NOT_FOUND_ON_DISK", "WELL_"+well)
+		clean, err := ValidatePathWithinRoot(incomingDir, dest, false)
+		return clean, true, err
 	}
 	if pad != "" {
 		if padPath, ok := d.PadsMap[pad]; ok {
-			return filepath.Join(padPath, sub), false
+			dest := filepath.Join(padPath, sub)
+			root := d.wellRootFor(padPath)
+			clean, err := ValidatePathWithinRoot(root, dest, true)
+			return clean, false, err
 		}
-		return filepath.Join(unresolvedRoot, "PAD_NOT_FOUND_ON_DISK", "PAD_"+pad), true
+		if err := ValidateSafeSegment("PAD_" + pad); err != nil {
+			return "", true, err
+		}
+		dest := filepath.Join(unresolvedRoot, "PAD_NOT_FOUND_ON_DISK", "PAD_"+pad)
+		clean, err := ValidatePathWithinRoot(incomingDir, dest, false)
+		return clean, true, err
 	}
-	return filepath.Join(unresolvedRoot, "UNKNOWN_PAD_OR_WELL"), true
+	dest := filepath.Join(unresolvedRoot, "UNKNOWN_PAD_OR_WELL")
+	clean, err := ValidatePathWithinRoot(incomingDir, dest, false)
+	return clean, true, err
+}
+
+func (d *Dispatcher) wellRootFor(wellPath string) string {
+	if d.BaseRoot != "" {
+		return d.BaseRoot
+	}
+	return wellPath
 }
 
 func (d *Dispatcher) lookupWell(well string) (string, bool) {
@@ -149,4 +155,18 @@ func isWellLetterSuffix(s string) bool {
 	r := runes[0]
 	return (r >= 'А' && r <= 'Я') || (r >= 'а' && r <= 'я') ||
 		(r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z')
+}
+
+func displayWellID(pad, well string) string {
+	if well != "" {
+		return well
+	}
+	if pad != "" {
+		return "Куст " + pad + " -> Последняя скв"
+	}
+	return "Unknown"
+}
+
+func normalizeWellID(raw string) string {
+	return strings.Trim(strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(raw), "_", "-")), "-")
 }

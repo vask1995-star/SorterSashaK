@@ -34,8 +34,25 @@ func cleanArchiveName(name string) string {
 func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string, dryRun bool) models.DispatchResult {
 	base := filepath.Base(src)
 	res := models.DispatchResult{FileName: base, SourcePath: src, WellID: displayWellID(pad, well)}
-	parentDir, _ := d.ResolveDestinationDir(incomingDir, pad, well, sub)
-	targetDir := filepath.Join(parentDir, cleanArchiveName(base))
+	parentDir, isQuarantine, err := d.resolveDestinationDirChecked(incomingDir, pad, well, sub)
+	if err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	cleanName := cleanArchiveName(base)
+	if err := ValidateSafeSegment(cleanName); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	targetDir := filepath.Join(parentDir, cleanName)
+	destRoot := d.wellRootFor(targetDir)
+	if isQuarantine {
+		destRoot = incomingDir
+	}
+	if _, err := ValidatePathWithinRoot(destRoot, targetDir, false); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
 	res.TargetPath = filepath.Join(filepath.Dir(src), processedArchivesDir, base)
 
 	if dryRun {
@@ -43,7 +60,7 @@ func (d *Dispatcher) processNamedArchive(src, incomingDir, pad, well, sub string
 		res.Message = fmt.Sprintf("[Inventory -> %s] %s", targetDir, base)
 		return res
 	}
-	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+	if _, err := SafeMkdirAll(destRoot, targetDir); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}

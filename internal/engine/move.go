@@ -178,10 +178,13 @@ func MoveFile(src, dst string) error {
 // moveToDuplicates parks a duplicate source file in <incomingDir>/_DUPLICATES.
 func moveToDuplicates(srcPath, incomingDir string) (string, error) {
 	dupDir := filepath.Join(incomingDir, "_DUPLICATES")
-	if err := os.MkdirAll(dupDir, 0o755); err != nil {
+	if _, err := SafeMkdirAll(incomingDir, dupDir); err != nil {
 		return "", err
 	}
 	destPath := filepath.Join(dupDir, filepath.Base(srcPath))
+	if _, err := ValidatePathWithinRoot(incomingDir, destPath, false); err != nil {
+		return "", err
+	}
 	if err := overwriteFile(srcPath, destPath); err != nil {
 		return "", err
 	}

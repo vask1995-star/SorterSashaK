@@ -3,7 +3,6 @@ package engine
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"drilling-dispatcher/internal/models"
@@ -19,11 +18,10 @@ const (
 	statusError      = "ERROR"
 )
 
-var fallbackWellPattern = regexp.MustCompile(`(?i)well[._\s-]+([0-9]{1,4}(?:[-_][0-9]{1,3}[A-ZА-Я]?)?)`)
-
 // Dispatcher routes incoming files into well folders discovered on disk.
 type Dispatcher struct {
 	Rules       *models.RulesConfig
+	BaseRoot    string
 	WellsMap    map[string]string
 	PadsMap     map[string]string
 	SerialWells map[string]string
@@ -35,44 +33,6 @@ func NewDispatcher(rules *models.RulesConfig) *Dispatcher {
 		rules = &models.RulesConfig{}
 	}
 	return &Dispatcher{Rules: rules, WellsMap: make(map[string]string), PadsMap: make(map[string]string)}
-}
-
-// DiscoverWells indexes well directories directly under baseRoot.
-func (d *Dispatcher) DiscoverWells(baseRoot string) (int, int, error) {
-	entries, err := os.ReadDir(baseRoot)
-	if err != nil {
-		return 0, 0, err
-	}
-	d.WellsMap = make(map[string]string)
-	d.PadsMap = make(map[string]string)
-	d.SerialWells = nil
-
-	padWells := make(map[string][]wellEntry)
-	wellsCount := 0
-	for _, entry := range entries {
-		if !entry.IsDir() || !strings.Contains(strings.ToLower(entry.Name()), "well") {
-			continue
-		}
-		pad, well := parser.ExtractPadAndWell(entry.Name(), d.Rules.ActivePads)
-		if match := fallbackWellPattern.FindStringSubmatch(entry.Name()); well == "" && match != nil {
-			well = normalizeWellID(match[1])
-		}
-		if well == "" {
-			continue
-		}
-		wellPath := filepath.Join(baseRoot, entry.Name())
-		wellsCount++
-		d.WellsMap[well] = wellPath
-		d.WellsMap[strings.ReplaceAll(well, "-", "")] = wellPath
-		if pad == "" {
-			pad = strings.Split(well, "-")[0]
-		}
-		padWells[pad] = append(padWells[pad], wellEntry{well: well, zspo: parseZSPO(entry.Name())})
-	}
-	for pad, wells := range padWells {
-		d.PadsMap[pad] = d.WellsMap[latestWell(wells).well]
-	}
-	return wellsCount, len(padWells), nil
 }
 
 // ProcessFile classifies, resolves and (unless dryRun) moves a single file.
@@ -104,6 +64,16 @@ func (d *Dispatcher) processFileRows(filePath, incomingDir string, dryRun bool, 
 // archive filename when the extracted entry itself has no identifiers.
 func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inheritName string) models.DispatchResult {
 	fileName := filepath.Base(filePath)
+	srcRoot := incomingDir
+	if inheritName != "" {
+		srcRoot = ""
+	}
+	if err := CheckSourceFileSafe(srcRoot, filePath); err != nil {
+		return models.DispatchResult{FileName: fileName, SourcePath: filePath, Status: statusError, Message: err.Error()}
+	}
+	if err := ValidateSafeSegment(fileName); err != nil {
+		return models.DispatchResult{FileName: fileName, SourcePath: filePath, Status: statusError, Message: err.Error()}
+	}
 	pad, well := parser.ExtractPadAndWell(fileName, d.Rules.ActivePads)
 	runHint := ""
 	if inheritName != "" {
@@ -145,7 +115,15 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	}
 
 	res := models.DispatchResult{FileName: fileName, SourcePath: filePath, WellID: displayWellID(pad, well), Message: note}
-	destDir, isQuarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
+	destDir, isQuarantine, err := d.resolveDestinationDirChecked(incomingDir, pad, wellForLookup, sub)
+	if err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	destRoot := d.wellRootFor(destDir)
+	if isQuarantine {
+		destRoot = incomingDir
+	}
 	if rule != nil && rule.ExtractToNamedSubfolder && inheritName == "" &&
 		parser.IsArchive(fileName) && !isQuarantine {
 		return d.processNamedArchive(filePath, incomingDir, pad, wellForLookup, sub, dryRun)
@@ -176,6 +154,10 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 	} else {
 		res.TargetPath = ResolveTargetFilename(fileName, destDir, autoNumber)
 	}
+	if _, err := ValidatePathWithinRoot(destRoot, res.TargetPath, false); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
 	replacing := overwrite && pathExists(res.TargetPath)
 	backupPath := ""
 
@@ -186,7 +168,15 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 		}
 		return res
 	}
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
+	if _, err := SafeMkdirAll(destRoot, destDir); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	if err := CheckSourceFileSafe(srcRoot, filePath); err != nil {
+		res.Status, res.Message = statusError, err.Error()
+		return res
+	}
+	if _, err := ValidatePathWithinRoot(destRoot, res.TargetPath, false); err != nil {
 		res.Status, res.Message = statusError, err.Error()
 		return res
 	}
@@ -220,6 +210,9 @@ func (d *Dispatcher) processFile(filePath, incomingDir string, dryRun bool, inhe
 
 // ProcessBatch dispatches every visible regular file in incomingDir.
 func (d *Dispatcher) ProcessBatch(incomingDir string, dryRun bool, onProgress func(int, int, models.DispatchResult)) []models.DispatchResult {
+	if _, err := ValidatePathWithinRoot(incomingDir, incomingDir, true); err != nil {
+		return nil
+	}
 	entries, err := os.ReadDir(incomingDir)
 	if err != nil {
 		return nil
@@ -243,18 +236,4 @@ func (d *Dispatcher) ProcessBatch(incomingDir string, dryRun bool, onProgress fu
 		}
 	}
 	return results
-}
-
-func displayWellID(pad, well string) string {
-	if well != "" {
-		return well
-	}
-	if pad != "" {
-		return "Куст " + pad + " -> Последняя скв"
-	}
-	return "Unknown"
-}
-
-func normalizeWellID(raw string) string {
-	return strings.Trim(strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(raw), "_", "-")), "-")
 }

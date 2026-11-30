@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -36,7 +35,14 @@ func (d *Dispatcher) processNestedChecklistArchive(src, incomingDir, inheritName
 			wellForLookup = resolved
 		}
 	}
-	destDir, quarantine := d.ResolveDestinationDir(incomingDir, pad, wellForLookup, sub)
+	destDir, quarantine, err := d.resolveDestinationDirChecked(incomingDir, pad, wellForLookup, sub)
+	if err != nil {
+		return []models.DispatchResult{{FileName: name, SourcePath: src, Status: statusError, Message: err.Error()}}
+	}
+	destRoot := d.wellRootFor(destDir)
+	if quarantine {
+		destRoot = incomingDir
+	}
 
 	entries, err := parser.ListArchiveEntries(src)
 	if err != nil {
@@ -64,7 +70,7 @@ func (d *Dispatcher) processNestedChecklistArchive(src, incomingDir, inheritName
 	if dryRun || len(entries) == 0 {
 		return rows
 	}
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
+	if _, err := SafeMkdirAll(destRoot, destDir); err != nil {
 		return []models.DispatchResult{{FileName: name, SourcePath: src, Status: statusError, Message: err.Error()}}
 	}
 	if _, err := parser.ExtractArchive(src, destDir); err != nil {

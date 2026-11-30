@@ -34,6 +34,9 @@ func LoadRules(path string) (*models.RulesConfig, error) {
 	for i := range cfg.CategoryRules {
 		cfg.CategoryRules[i].Extensions = normalizeExtensions(cfg.CategoryRules[i].Extensions)
 	}
+	if err := ValidateRules(cfg); err != nil {
+		return nil, err
+	}
 	return cfg, nil
 }
 
@@ -44,6 +47,9 @@ func SaveActivePads(path string, pads []string) error {
 		return err
 	}
 	cfg.ActivePads = normalizePads(pads)
+	if err := ValidateRules(cfg); err != nil {
+		return err
+	}
 	return writeJSON(path, cfg)
 }
 
@@ -55,6 +61,9 @@ func SaveRules(path string, cfg *models.RulesConfig) error {
 	cfg.ActivePads = normalizePads(cfg.ActivePads)
 	for i := range cfg.CategoryRules {
 		cfg.CategoryRules[i].Extensions = normalizeExtensions(cfg.CategoryRules[i].Extensions)
+	}
+	if err := ValidateRules(cfg); err != nil {
+		return err
 	}
 	return writeJSON(path, cfg)
 }
@@ -77,6 +86,9 @@ func LoadAppSettings(path string) (*models.AppSettings, error) {
 	if settings.BaseWellsRoot == "" {
 		settings.BaseWellsRoot = DefaultBaseWellsRoot
 	}
+	if err := ValidateAppSettings(settings); err != nil {
+		return nil, err
+	}
 	return settings, nil
 }
 
@@ -87,6 +99,9 @@ func SaveAppSettings(path string, settings *models.AppSettings) error {
 	}
 	if settings.BaseWellsRoot == "" {
 		settings.BaseWellsRoot = DefaultBaseWellsRoot
+	}
+	if err := ValidateAppSettings(settings); err != nil {
+		return err
 	}
 	return writeJSON(path, settings)
 }
