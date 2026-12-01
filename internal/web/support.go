@@ -100,6 +100,41 @@ func resolveRuleFolder(sub, fileName string) string {
 	return strings.Join(kept, "/")
 }
 
+func normalizeRuleKeywords(items []string) []string {
+	out := make([]string, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		item = strings.ToLower(strings.TrimSpace(item))
+		if item == "" {
+			continue
+		}
+		if _, ok := seen[item]; ok {
+			continue
+		}
+		seen[item] = struct{}{}
+		out = append(out, item)
+	}
+	return out
+}
+
+func normalizeRuleExtensions(items []string) []string {
+	out := make([]string, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		item = strings.ToLower(strings.TrimSpace(item))
+		item = strings.TrimLeft(item, ".")
+		if item == "" {
+			continue
+		}
+		if _, ok := seen[item]; ok {
+			continue
+		}
+		seen[item] = struct{}{}
+		out = append(out, item)
+	}
+	return out
+}
+
 func appendKeyword(existing []string, keyword string) []string {
 	for _, item := range existing {
 		if strings.EqualFold(strings.TrimSpace(item), keyword) {

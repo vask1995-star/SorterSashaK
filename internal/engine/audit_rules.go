@@ -10,6 +10,7 @@ type auditItemSpec struct {
 	RunScoped        bool
 	Conditional      bool
 	RequiredSections []string
+	ExcludeRKNBK     bool
 }
 
 // checklistExts covers field engineers sending PDF or Excel versions of the
@@ -30,14 +31,14 @@ var auditChecklistItems = []auditItemSpec{
 		Patterns:  []string{"drillingparameters", "drilling parameters", "drilling_parameters", "_dsr", "dsr"}},
 	{Key: "performance_report", Label: "Performance report", Exts: []string{"xlsx"},
 		Subfolder: "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
-		Patterns:  []string{"performance report", "perfomance report"}},
+		Patterns:  []string{"performance report", "perfomance report"}, ExcludeRKNBK: true},
 	{Key: "slide_rotor", Label: "SlideRotor", Exts: []string{"xlsx"},
 		Subfolder:        "400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet",
 		Patterns:         []string{"sliderotor", "slide rotor", "slide_rotor"},
 		RequiredSections: []string{"220.7", "155.6"}},
 	{Key: "deviation", Label: "Deviation (+интерполяция 10м)", Exts: []string{"xlsx", "xls", "pdf"},
 		Subfolder: "400_Perform Services/01 DD/03 Survey",
-		Patterns:  []string{"deviation", "интерполяц", "incl", "_incl_"}},
+		Patterns:  []string{"deviation", "интерполяц", "incl", "_incl_"}, ExcludeRKNBK: true},
 	{Key: "fishing", Label: "Fishing", Exts: []string{"pdf", "xlsx", "xls"}, Subfolder: "400_Perform Services/01 DD/13 Fishing diagrams",
 		Patterns: []string{"fishing", "ловвильн", "фотофишинг", "фото сборки"}},
 	{Key: "dd401", Label: "CL-RUS-BUR-SD-DD401", Exts: checklistExts,
@@ -45,7 +46,7 @@ var auditChecklistItems = []auditItemSpec{
 		Patterns: []string{"dd401", "cl-rus-bur-sd-dd401"}},
 	{Key: "mwd402", Label: "CL-RUS-BUR-SD-MWD402", Exts: checklistExts,
 		Subfolder: "400_Perform Services/01 DD/16 Cheklist & HMS", RunScoped: true,
-		Patterns: []string{"mwd402", "cl-rus-bur-sd-mwd402"}},
+		Patterns: []string{"mwd402", "cl-rus-bur-sd-mwd402"}, ExcludeRKNBK: true},
 	{Key: "jsa_001a", Label: "JSA-RUS-BUR-SD-001A", Exts: checklistExts,
 		Subfolder: "400_Perform Services/01 DD/16 Cheklist & HMS", RunScoped: true,
 		Patterns: []string{"sd-001a", "jsa-rus-bur-sd-001a"}},
@@ -61,7 +62,7 @@ var auditChecklistItems = []auditItemSpec{
 		Patterns:  []string{"fo-rus-bur-sd-401"}, Conditional: true},
 	{Key: "jsa_003", Label: "JSA-RUS-BUR-SD-003 Radiation", Exts: checklistExts,
 		Subfolder: "400_Perform Services/01 DD/16 Cheklist & HMS",
-		Patterns:  []string{"jsa-rus-bur-sd-003", "radiation"}, Conditional: true},
+		Patterns:  []string{"jsa-rus-bur-sd-003", "radiation"}, Conditional: true, ExcludeRKNBK: true},
 }
 
 // auditWellItems are checked once per well, outside the run cards.

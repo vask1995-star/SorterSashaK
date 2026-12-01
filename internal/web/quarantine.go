@@ -9,17 +9,20 @@ import (
 
 	"drilling-dispatcher/internal/config"
 	"drilling-dispatcher/internal/engine"
+	"drilling-dispatcher/internal/models"
 )
 
 type quarantineResolveRequest struct {
-	FilePath   string `json:"file_path"`
-	WellKey    string `json:"well_key"`
-	RuleIndex  int    `json:"rule_index"`
-	AddKeyword string `json:"add_keyword"`
+	FilePath   string               `json:"file_path"`
+	WellKey    string               `json:"well_key"`
+	RuleIndex  int                  `json:"rule_index"`
+	AddKeyword string               `json:"add_keyword"`
+	NewRule    *models.CategoryRule `json:"new_rule,omitempty"`
+	Position   string               `json:"position,omitempty"`
 }
 
 // handleQuarantineResolve files a quarantined document into a well folder (or
-// deletes it for Delete rules), records Undo, and persists optional keywords.
+// deletes it for Delete rules), records Undo, and persists optional rules.
 func (s *Server) handleQuarantineResolve(w http.ResponseWriter, r *http.Request) {
 	if !requirePOST(w, r) {
 		return
@@ -42,37 +45,82 @@ func (s *Server) handleQuarantineResolve(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	rules := s.dispatcher.Rules
-	if rules == nil || req.RuleIndex < 0 || req.RuleIndex >= len(rules.CategoryRules) {
-		writeError(w, http.StatusBadRequest, errors.New("выберите правило из rules.json"))
-		return
-	}
-	rule := rules.CategoryRules[req.RuleIndex]
 	baseName := filepath.Base(req.FilePath)
 	if err := engine.ValidateSafeSegment(baseName); err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
-	if rule.Delete {
-		if err := os.Remove(req.FilePath); err != nil {
-			writeError(w, http.StatusInternalServerError, err)
+	var rule models.CategoryRule
+	var pending *models.RulesConfig
+	ruleIndex := req.RuleIndex
+	if req.NewRule != nil {
+		rule, err = normalizeAndValidateRule(*req.NewRule)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
 			return
 		}
-		if err := s.persistQuarantineKeyword(req.RuleIndex, req.AddKeyword); err != nil {
+		pending = cloneRules(s.dispatcher.Rules)
+		pending.CategoryRules, ruleIndex = insertRule(pending.CategoryRules, rule, req.Position)
+		if err := config.ValidateRules(pending); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+	} else {
+		rules := s.dispatcher.Rules
+		if rules == nil || req.RuleIndex < 0 || req.RuleIndex >= len(rules.CategoryRules) {
+			writeError(w, http.StatusBadRequest, errors.New("выберите правило из rules.json"))
+			return
+		}
+		rule = rules.CategoryRules[req.RuleIndex]
+	}
+
+	targetPath, deleted, status, err := s.applyRuleToFile(rule, req.FilePath, req.WellKey, incomingRoot, baseName)
+	if err != nil {
+		writeError(w, status, err)
+		return
+	}
+
+	if pending != nil {
+		if err := s.saveAndReloadRules(pending); err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "deleted": true, "rule": rule.Name, "rules_count": s.rulesCount,
+			"ok": true, "target_path": targetPath, "deleted": deleted, "well": req.WellKey,
+			"rule": rule.Name, "rule_index": ruleIndex,
+			"rules": s.dispatcher.Rules.CategoryRules, "rules_count": s.rulesCount,
 		})
 		return
 	}
 
-	wellPath, ok := s.dispatcher.WellPath(req.WellKey)
-	if !ok {
-		writeError(w, http.StatusBadRequest, errors.New("скважина не найдена: "+req.WellKey))
+	if err := s.persistQuarantineKeyword(req.RuleIndex, req.AddKeyword); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
 		return
+	}
+	response := map[string]any{"ok": true, "rule": rule.Name, "rules_count": s.rulesCount}
+	if deleted {
+		response["deleted"] = true
+	} else {
+		response["target_path"] = targetPath
+		response["well"] = req.WellKey
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+
+// applyRuleToFile deletes or moves the quarantined file and records Undo.
+// A zero status means success; otherwise it is the HTTP status to report.
+func (s *Server) applyRuleToFile(rule models.CategoryRule, filePath, wellKey, incomingRoot, baseName string) (string, bool, int, error) {
+	if rule.Delete {
+		if err := os.Remove(filePath); err != nil {
+			return "", false, http.StatusInternalServerError, err
+		}
+		return "", true, 0, nil
+	}
+
+	wellPath, ok := s.dispatcher.WellPath(wellKey)
+	if !ok {
+		return "", false, http.StatusBadRequest, errors.New("скважина не найдена: " + wellKey)
 	}
 	wellRoot := s.dispatcher.BaseRoot
 	if wellRoot == "" {
@@ -81,69 +129,55 @@ func (s *Server) handleQuarantineResolve(w http.ResponseWriter, r *http.Request)
 	sub := resolveRuleFolder(rule.TargetSubfolder, baseName)
 	if sub != "" {
 		if err := engine.ValidateRelativeSubpath(sub); err != nil {
-			writeError(w, http.StatusBadRequest, err)
-			return
+			return "", false, http.StatusBadRequest, err
 		}
 	}
 	targetDir := filepath.Join(wellPath, filepath.FromSlash(sub))
 	if _, err := engine.SafeMkdirAll(wellRoot, targetDir); err != nil {
-		writeError(w, http.StatusBadRequest, err)
-		return
+		return "", false, http.StatusBadRequest, err
 	}
 
 	var targetPath, backupPath string
 	if rule.Overwrite {
 		targetPath = filepath.Join(targetDir, baseName)
 		if _, err := engine.ValidatePathWithinRoot(wellRoot, targetPath, false); err != nil {
-			writeError(w, http.StatusBadRequest, err)
-			return
+			return "", false, http.StatusBadRequest, err
 		}
-		if _, statErr := os.Lstat(targetPath); statErr == nil {
+		switch _, statErr := os.Lstat(targetPath); {
+		case statErr == nil:
 			rec := engine.NewUndoRecorder()
+			var err error
 			if backupPath, err = rec.Backup(targetPath, incomingRoot); err != nil {
-				writeError(w, http.StatusInternalServerError, err)
-				return
+				return "", false, http.StatusInternalServerError, err
 			}
-			if err := engine.OverwriteFile(req.FilePath, targetPath); err != nil {
-				writeError(w, http.StatusInternalServerError, err)
-				return
+			if err := engine.OverwriteFile(filePath, targetPath); err != nil {
+				return "", false, http.StatusInternalServerError, err
 			}
-		} else if os.IsNotExist(statErr) {
-			if err := engine.MoveFile(req.FilePath, targetPath); err != nil {
-				writeError(w, http.StatusInternalServerError, err)
-				return
+		case os.IsNotExist(statErr):
+			if err := engine.MoveFile(filePath, targetPath); err != nil {
+				return "", false, http.StatusInternalServerError, err
 			}
-		} else {
-			writeError(w, http.StatusInternalServerError, statErr)
-			return
+		default:
+			return "", false, http.StatusInternalServerError, statErr
 		}
 	} else {
 		targetPath = engine.ResolveTargetFilename(baseName, targetDir, false)
 		if _, err := engine.ValidatePathWithinRoot(wellRoot, targetPath, false); err != nil {
-			writeError(w, http.StatusBadRequest, err)
-			return
+			return "", false, http.StatusBadRequest, err
 		}
-		if !samePath(req.FilePath, targetPath) {
-			if err := engine.MoveFile(req.FilePath, targetPath); err != nil {
-				writeError(w, http.StatusInternalServerError, err)
-				return
+		if !samePath(filePath, targetPath) {
+			if err := engine.MoveFile(filePath, targetPath); err != nil {
+				return "", false, http.StatusInternalServerError, err
 			}
 		}
 	}
 
 	if err := s.appendQuarantineUndo(wellRoot, incomingRoot, engine.UndoRecord{
-		Src: req.FilePath, Dst: targetPath, BackupPath: backupPath, Action: "move",
+		Src: filePath, Dst: targetPath, BackupPath: backupPath, Action: "move",
 	}); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return
+		return "", false, http.StatusInternalServerError, err
 	}
-	if err := s.persistQuarantineKeyword(req.RuleIndex, req.AddKeyword); err != nil {
-		writeError(w, http.StatusInternalServerError, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "target_path": targetPath, "well": req.WellKey, "rule": rule.Name, "rules_count": s.rulesCount,
-	})
+	return targetPath, false, 0, nil
 }
 
 func (s *Server) resolveQuarantineRoot(filePath string) (string, error) {
@@ -200,14 +234,5 @@ func (s *Server) persistQuarantineKeyword(ruleIdx int, addKeyword string) error 
 	}
 	cloned := cloneRules(s.dispatcher.Rules)
 	cloned.CategoryRules[ruleIdx].Keywords = appendKeyword(cloned.CategoryRules[ruleIdx].Keywords, keyword)
-	if err := config.SaveRules(s.rulesPath, cloned); err != nil {
-		return err
-	}
-	reloaded, err := config.LoadRules(s.rulesPath)
-	if err != nil {
-		return err
-	}
-	s.dispatcher.Rules = reloaded
-	s.rulesCount = len(reloaded.CategoryRules)
-	return nil
+	return s.saveAndReloadRules(cloned)
 }

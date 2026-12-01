@@ -27,7 +27,17 @@ type auditResponse struct {
 	Options     []engine.AuditTarget `json:"options"`
 	GeneratedAt string               `json:"generated_at"`
 	ElapsedMS   int64                `json:"elapsed_ms"`
+	RKNBK       bool                 `json:"rknbk"`
 	Log         []auditLogEntry      `json:"log"`
+}
+
+// parseBoolQuery treats 1, true, yes and on as enabled, case-insensitively.
+func parseBoolQuery(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "true", "yes", "on":
+		return true
+	}
+	return false
 }
 
 func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
@@ -39,6 +49,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	}
 	pad := strings.TrimSpace(r.URL.Query().Get("pad"))
 	well := strings.TrimSpace(r.URL.Query().Get("well"))
+	rknbk := parseBoolQuery(r.URL.Query().Get("rknbk"))
 	started := time.Now()
 
 	s.mu.Lock()
@@ -71,7 +82,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 
-	log.Printf("INFO audit start pad=%q well=%q scan=%d options=%d", pad, well, len(targets), len(options))
+	log.Printf("INFO audit start pad=%q well=%q scan=%d options=%d%s", pad, well, len(targets), len(options), auditModeLabel(rknbk))
 
 	ctx, cancel := context.WithTimeout(r.Context(), auditTimeout)
 	defer cancel()
@@ -87,7 +98,8 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 			if ctx.Err() != nil {
 				return
 			}
-			wells = append(wells, engine.AuditWellRunsContext(ctx, target.Dir, target.Well, queue))
+			wells = append(wells, engine.AuditWellRunsWithOptions(ctx, target.Dir, target.Well, queue,
+				engine.AuditOptions{RKNBK: rknbk}))
 		}
 		if ctx.Err() != nil {
 			return
@@ -115,11 +127,20 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 		Options:     options,
 		GeneratedAt: time.Now().Format(time.RFC3339),
 		ElapsedMS:   elapsed.Milliseconds(),
+		RKNBK:       rknbk,
 		Log: []auditLogEntry{
 			{Level: "INFO", Text: "Аудит Nextcloud: скважин " + strconv.Itoa(len(targets))},
 			{Level: "OK", Text: "Аудит завершён за " + elapsed.Round(time.Millisecond).String()},
 		},
 	})
+}
+
+// auditModeLabel appends the РКНБК marker to the start log line when enabled.
+func auditModeLabel(rknbk bool) string {
+	if rknbk {
+		return " (РКНБК)"
+	}
+	return ""
 }
 
 func (s *Server) discoverForAudit(root string, rulesSnap *models.RulesConfig) error {

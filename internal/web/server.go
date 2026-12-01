@@ -22,10 +22,12 @@ var staticFS embed.FS
 type Server struct {
 	mu           sync.Mutex
 	discoverMu   sync.Mutex
+	feedbackMu   sync.Mutex
 	dispatcher   *engine.Dispatcher
 	rulesPath    string
 	settingsPath string
 	lastRunPath  string
+	feedbackPath string
 	csrfToken    string
 	settings     *models.AppSettings
 	rulesCount   int
@@ -43,6 +45,7 @@ func newAt(dir string) (*Server, error) {
 		rulesPath:    filepath.Join(dir, "rules.json"),
 		settingsPath: filepath.Join(dir, "settings.json"),
 		lastRunPath:  filepath.Join(dir, "last_run.json"),
+		feedbackPath: filepath.Join(dir, feedbackFile),
 		csrfToken:    newCSRFToken(),
 		shutdown:     make(chan struct{}),
 	}
@@ -75,7 +78,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/outlook/fetch", s.handleOutlookFetch)
 	mux.HandleFunc("/api/undo", s.handleUndo)
+	mux.HandleFunc("/api/rules", s.handleRulesCollection)
+	mux.HandleFunc("/api/rules/reorder", s.handleRulesReorder)
+	mux.HandleFunc("/api/rules/{index}", s.handleRuleItem)
 	mux.HandleFunc("/api/quarantine/resolve", s.handleQuarantineResolve)
+	mux.HandleFunc("/api/dev-feedback", s.handleDevFeedbackCollection)
+	mux.HandleFunc("/api/dev-feedback/{id}", s.handleDevFeedbackItem)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
 	return s.securityMiddleware(mux)
 }

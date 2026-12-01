@@ -320,6 +320,86 @@
   .theme-switch button.active { color: var(--accent); }
   .theme-switch svg { width: 15px; height: 15px; }
 
+  .quarantine-mode { display: flex; margin: 14px 0 4px; }
+  .quarantine-mode button { flex: 1 1 0; }
+
+  .quarantine-well-field {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+
+  #quarantineExisting[hidden],
+  #quarantineCreate[hidden],
+  #rulePositionField[hidden],
+  #quarantineSaveRuleOnly[hidden] { display: none; }
+
+  .flag-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+  }
+
+  .rules-card { margin-top: 16px; }
+
+  .rules-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(260px, 40vw);
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-3);
+    color: var(--muted);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  .rules-search:focus-within {
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .rules-search svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+  .rules-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 12.5px;
+    outline: none;
+  }
+
+  .rules-table-wrap { max-height: 46vh; }
+  .rules-table td { vertical-align: top; }
+
+  .rule-name { font-weight: 600; overflow-wrap: anywhere; }
+  .rule-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+
+  .rule-flag {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-3);
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .rule-flag.danger { background: var(--err-soft); color: var(--err); }
+  .rule-flag.info { background: var(--accent-soft); color: var(--accent); }
+  .rule-flag.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .rule-keywords, .rule-exts { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+  .rules-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+
   /* -------------------------------------------------------------- workspace */
 
   .workspace {
@@ -1252,6 +1332,20 @@
 
   .audit-select select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
+  .audit-rknbk {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+  }
+
+  .audit-rknbk:hover { border-color: var(--line-strong); color: var(--text); }
+  .audit-rknbk input:checked + span { color: var(--text); font-weight: 500; }
+
   .audit-loading {
     display: flex;
     align-items: center;
@@ -1386,6 +1480,243 @@
     font-size: 11px;
   }
 
+  /* --------------------------------------------------------------- feedback */
+
+  .dev-feedback-toggle { position: relative; }
+
+  .dev-feedback-toggle.active,
+  .dev-feedback-toggle[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .dev-feedback-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--err);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--surface);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dev-feedback-badge[hidden] { display: none; }
+
+  .feedback-list-btn {
+    gap: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  }
+
+  .feedback-list-btn:hover { border-color: var(--line-strong); color: var(--text); background: var(--surface-3); }
+  .feedback-list-btn.has-notes { color: var(--text); }
+
+  .feedback-list-btn #feedbackListCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body.inspect-mode { cursor: crosshair; }
+  body.inspect-mode .topbar,
+  body.inspect-mode .modal,
+  body.inspect-mode .feedback-popover,
+  body.inspect-mode .toast { cursor: default; }
+
+  .inspect-highlight {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: -2px !important;
+    box-shadow: 0 0 0 3px var(--accent-soft) !important;
+  }
+
+  .feedback-popover {
+    position: fixed;
+    top: 76px;
+    left: 16px;
+    z-index: 130;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    overflow: auto;
+  }
+
+  .feedback-popover[hidden] { display: none; }
+
+  .fb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+  .fb-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .fb-hint { margin-top: 2px; color: var(--muted); font-size: 10.5px; }
+
+  .feedback-popover .modal-close { width: 26px; height: 26px; flex: 0 0 26px; }
+
+  .fb-target {
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .feedback-popover .segmented { width: 100%; }
+  .feedback-popover .segmented button { flex: 1 1 0; }
+
+  .fb-details {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+
+  .fb-details summary {
+    padding: 8px 10px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .fb-details summary::marker { color: var(--accent); }
+
+  .fb-details-grid { display: flex; flex-direction: column; gap: 7px; padding: 0 10px 10px; }
+  .fb-details-grid label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .fb-details-grid span { color: var(--muted); font-size: 10px; }
+
+  .fb-details-grid input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    outline: none;
+  }
+
+  .fb-details-grid input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+  .feedback-popover textarea {
+    width: 100%;
+    min-height: 88px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .feedback-popover textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .fb-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .feedback-modal-card { width: min(1160px, 96vw); max-width: 1160px; max-height: 92vh; }
+
+  .fb-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .fb-toolbar-spacer { flex: 1 1 auto; }
+
+  .fb-table-wrap { max-height: 56vh; }
+  .fb-table td { vertical-align: top; }
+  .fb-table tbody tr:hover { background: var(--surface-2); }
+
+  .fb-date { color: var(--muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .fb-kind {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .fb-kind.fix { background: var(--err-soft); color: var(--err); }
+  .fb-kind.addition { background: var(--accent-soft); color: var(--accent); }
+
+  .fb-context {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text);
+    font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .fb-element {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted);
+    font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;
+    font-size: 10px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .fb-comment {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  .fb-table .row-actions { flex-wrap: nowrap; gap: 3px; }
+  .fb-table .btn-xs { padding: 3px 6px; }
+
   /* ------------------------------------------------------------- responsive */
 
   @media (max-width: 1180px) {
@@ -1431,10 +1762,13 @@
     .sidebar-spacer, .sidebar-sep { display: none; }
     .brand-sub { display: none; }
     .state-pill { display: none; }
+    .topbar-right { flex-wrap: wrap; row-gap: 6px; }
     .global-search kbd { display: none; }
     .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .settings-grid, .outlook-grid { grid-template-columns: minmax(0, 1fr); }
     .span-2 { grid-column: auto; }
+    .flag-grid { grid-template-columns: minmax(0, 1fr); }
+    .rules-search { width: 100%; }
     .detail-grid { grid-template-columns: minmax(0, 1fr); gap: 4px 0; }
     .detail-grid dd { margin-bottom: 8px; }
     .modal { padding: 10px; }
@@ -1442,6 +1776,7 @@
 </style>
 </head>
 <body>
+<datalist id="ruleSubfolderSuggestions"></datalist>
 <div class="shell">
   <header class="topbar">
     <div class="brand" title="Korin+ · DrillingDispatcher">
@@ -1491,6 +1826,17 @@
         <span class="dot warn" id="modeDot"></span>
         <span class="state-text" id="modePillText">Dry Run</span>
       </div>
+      <button class="icon-btn dev-feedback-toggle" id="devFeedbackToggle" type="button" title="Инспектор заметок (Alt+C)" aria-label="Инспектор заметок" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5"></circle>
+          <circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
+        <span class="dev-feedback-badge" id="devFeedbackBadge" hidden>0</span>
+      </button>
+      <button class="pill feedback-list-btn" id="feedbackListBtn" type="button" title="Заметки и выгрузка ТЗ" aria-label="Заметки и выгрузка ТЗ">
+        Заметки <span id="feedbackListCount">0</span>
+      </button>
       <div class="segmented theme-switch" role="group" aria-label="Тема оформления">
         <button type="button" id="themeLight" title="Светлая тема" aria-label="Светлая тема" aria-pressed="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
@@ -1822,6 +2168,56 @@
             <p class="settings-note">Пути применяются при сканировании или запуске. Маршруты и категории настраиваются в rules.json.</p>
           </div>
         </div>
+
+        <div class="card rules-card">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title-row">
+                <h1>Правила категорий (rules.json)</h1>
+              </div>
+              <p class="panel-sub">Срабатывает первое совпавшее правило</p>
+            </div>
+            <div class="panel-actions">
+              <label class="rules-search" aria-label="Поиск по правилам">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.6-3.6"></path>
+                </svg>
+                <input type="search" id="rulesSearch" autocomplete="off" spellcheck="false" placeholder="Поиск по правилам…">
+              </label>
+              <button class="btn btn-primary" id="addRuleBtn" type="button">+ Добавить правило</button>
+            </div>
+          </div>
+
+          <div class="table-wrap rules-table-wrap">
+            <table class="rules-table">
+              <colgroup>
+                <col style="width: 5%">
+                <col style="width: 22%">
+                <col style="width: 26%">
+                <col style="width: 20%">
+                <col style="width: 13%">
+                <col style="width: 14%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Правило</th>
+                  <th>Папка назначения</th>
+                  <th>Ключевые слова</th>
+                  <th>Расширения</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="panel-foot">
+            <span class="meta" id="rulesFootMeta">Правил: 0</span>
+            <span class="meta">Порядок определяет приоритет · изменения сохраняются в rules.json</span>
+          </div>
+        </div>
       </section>
 
       <section class="panel" id="panel-audit" aria-labelledby="auditTitle">
@@ -1841,6 +2237,10 @@
               </label>
               <label class="audit-select">Скважина
                 <select id="auditWell" aria-label="Фильтр по скважине"></select>
+              </label>
+              <label class="switch audit-rknbk" title="Для РКНБК не требуются Performance report, Survey (Deviation), CL-RUS-BUR-SD-MWD402 и JSA-RUS-BUR-SD-003 Radiation">
+                <input type="checkbox" id="auditRknbk">
+                <span>РКНБК</span>
               </label>
               <button class="btn" id="auditRefreshBtn" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1924,6 +2324,7 @@
         <h3>Аудит рейсов</h3>
         <p>Вкладка сверяет 17 пунктов чек-листа по каждому рейсу. <span class="badge ok">В папке</span> — файл найден в Nextcloud, <span class="badge warn">В очереди</span> — лежит в SorterFolder, <span class="badge err">Отсутствует</span> — обязательный документ не найден, <span class="badge neutral">Условно</span> — необязательный пункт. SlideRotor обязателен только для секций 220.7 и 155.6.</p>
         <div class="help-item"><b>Скопировать замечания для поля.</b> Кнопка формирует готовое сообщение со списком отсутствующих обязательных файлов по выбранной скважине и рейсу.</div>
+        <div class="help-item"><b>Галочка «РКНБК».</b> Для рейсов РКНБК не требуются Performance report, Survey (Deviation), CL-RUS-BUR-SD-MWD402 и JSA-RUS-BUR-SD-003 Radiation — чек-лист сокращается до 13 пунктов. Выбор запоминается между сессиями.</div>
       </section>
 
       <section class="help-section" id="help-outlook">
@@ -2002,11 +2403,20 @@
         <dt>Текущий путь</dt>
         <dd><span class="detail-path" id="quarantinePath">—</span></dd>
       </dl>
-      <div class="resolve-form">
+
+      <div class="resolve-form quarantine-well-field">
         <label class="field">
           <span>Скважина</span>
           <select id="quarantineWell" aria-label="Скважина для файла"></select>
         </label>
+      </div>
+
+      <div class="segmented quarantine-mode" role="group" aria-label="Режим назначения файла">
+        <button type="button" class="active" data-qmode="existing" aria-pressed="true">Выбрать правило</button>
+        <button type="button" data-qmode="create" aria-pressed="false">Создать новое правило</button>
+      </div>
+
+      <div class="resolve-form" id="quarantineExisting">
         <label class="field">
           <span>Целевая папка / Правило</span>
           <select id="quarantineRule" aria-label="Правило и целевая папка"></select>
@@ -2020,12 +2430,230 @@
           <input type="text" id="quarantineKeyword" spellcheck="false" placeholder="например: акт осмотра" disabled>
         </label>
       </div>
+
+      <div class="resolve-form" id="quarantineCreate" hidden>
+        <label class="field">
+          <span>Название правила</span>
+          <input type="text" id="qNewRuleName" spellcheck="false" placeholder="например: Акты осмотра">
+        </label>
+        <label class="field">
+          <span>Папка назначения</span>
+          <input type="text" id="qNewRuleFolder" list="ruleSubfolderSuggestions" spellcheck="false" placeholder="например: 400_Perform Services/01 DD/03 Survey">
+        </label>
+        <label class="field">
+          <span>Ключевые слова через запятую</span>
+          <input type="text" id="qNewRuleKeywords" spellcheck="false" placeholder="акт осмотра, акт">
+        </label>
+        <label class="field">
+          <span>Расширения через запятую</span>
+          <input type="text" id="qNewRuleExtensions" spellcheck="false" placeholder="pdf, xlsx">
+        </label>
+        <label class="field">
+          <span>Позиция в rules.json</span>
+          <select id="qNewRulePosition">
+            <option value="top">В начало списка (приоритет)</option>
+            <option value="bottom">В конец списка</option>
+          </select>
+        </label>
+        <div class="flag-grid">
+          <label class="switch">
+            <input type="checkbox" id="qNewRuleRun">
+            <span>Подпапка рейса</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="qNewRuleAutoNum">
+            <span>Автонумерация</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="qNewRuleOverwrite">
+            <span>Перезапись</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="qNewRuleSection">
+            <span>Подпапка секции</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="qNewRuleDelete">
+            <span>Удалять файлы</span>
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="modal-foot">
-      <span class="modal-note">Файл будет перемещён в папку выбранной скважины</span>
-      <button class="btn" id="quarantineCancel" type="button">Отмена</button>
-      <button class="btn btn-primary" id="quarantineSubmit" type="button">Назначить</button>
+      <span class="modal-note" id="quarantineNote">Файл будет перемещён в папку выбранной скважины</span>
+      <div class="row-actions">
+        <button class="btn" id="quarantineSaveRuleOnly" type="button" hidden>Только сохранить правило</button>
+        <button class="btn" id="quarantineCancel" type="button">Отмена</button>
+        <button class="btn btn-primary" id="quarantineSubmit" type="button">Назначить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="ruleModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Правила категорий</div>
+        <div class="modal-title-row">
+          <h2 id="ruleModalTitle">Новое правило</h2>
+          <button class="modal-close" id="ruleModalClose" type="button" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body tight">
+      <div class="resolve-form">
+        <label class="field">
+          <span>Название правила</span>
+          <input type="text" id="ruleName" spellcheck="false" placeholder="например: Акты осмотра">
+        </label>
+        <label class="field">
+          <span>Папка назначения</span>
+          <input type="text" id="ruleFolder" list="ruleSubfolderSuggestions" spellcheck="false" placeholder="например: 400_Perform Services/01 DD/03 Survey">
+        </label>
+        <label class="field">
+          <span>Ключевые слова через запятую</span>
+          <input type="text" id="ruleKeywords" spellcheck="false" placeholder="акт осмотра, акт">
+        </label>
+        <label class="field">
+          <span>Расширения через запятую</span>
+          <input type="text" id="ruleExtensions" spellcheck="false" placeholder="pdf, xlsx">
+        </label>
+        <label class="field" id="rulePositionField">
+          <span>Позиция при создании</span>
+          <select id="rulePosition">
+            <option value="top">В начало списка (приоритет)</option>
+            <option value="bottom">В конец списка</option>
+          </select>
+        </label>
+        <div class="flag-grid">
+          <label class="switch">
+            <input type="checkbox" id="ruleRun">
+            <span>Подпапка рейса</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="ruleAutoNum">
+            <span>Автонумерация</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="ruleOverwrite">
+            <span>Перезапись</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="ruleSection">
+            <span>Подпапка секции</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="ruleDelete">
+            <span>Удалять файлы</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <span class="modal-note" id="ruleModalNote">Правило сохраняется в rules.json</span>
+      <div class="row-actions">
+        <button class="btn" id="ruleModalCancel" type="button">Отмена</button>
+        <button class="btn btn-primary" id="ruleModalSave" type="button">Создать правило</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback-popover" id="feedbackPopover" role="dialog" aria-modal="false" aria-labelledby="feedbackPopoverTitle" hidden>
+  <div class="fb-head">
+    <div>
+      <div class="fb-title" id="feedbackPopoverTitle">Новая заметка</div>
+      <div class="fb-hint">Ctrl+Enter · Esc</div>
+    </div>
+    <button class="modal-close" id="feedbackClose" type="button" aria-label="Закрыть">&times;</button>
+  </div>
+
+  <div class="fb-target" id="feedbackTarget">queue</div>
+
+  <div class="segmented" role="group" aria-label="Тип заметки">
+    <button type="button" class="active" data-fb-kind="fix" aria-pressed="true">Исправление</button>
+    <button type="button" data-fb-kind="addition" aria-pressed="false">Дополнение</button>
+  </div>
+
+  <details class="fb-details">
+    <summary>Контекст и элемент</summary>
+    <div class="fb-details-grid">
+      <label><span>Вкладка</span><input type="text" id="feedbackTab" readonly></label>
+      <label><span>Секция / модалка</span><input type="text" id="feedbackSubtab" readonly></label>
+      <label><span>CSS-селектор</span><input type="text" id="feedbackSelector" readonly></label>
+      <label><span>Текст элемента</span><input type="text" id="feedbackElementText" readonly></label>
+    </div>
+  </details>
+
+  <textarea id="feedbackComment" placeholder="Что нужно исправить или дополнить?" spellcheck="false"></textarea>
+
+  <div class="fb-actions">
+    <button class="btn" id="feedbackCancel" type="button">Отмена</button>
+    <button class="btn btn-primary" id="feedbackSave" type="button">Сохранить</button>
+  </div>
+</div>
+
+<div class="modal" id="feedbackModal" hidden>
+  <div class="modal-card feedback-modal-card" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Обратная связь</div>
+        <div class="modal-title-row">
+          <h2 id="feedbackModalTitle">Заметки и выгрузка ТЗ</h2>
+          <button class="modal-close" id="feedbackModalClose" type="button" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="fb-toolbar">
+      <div class="segmented" role="group" aria-label="Фильтр по статусу">
+        <button type="button" class="active" data-fb-filter="open" aria-pressed="true">Открытые</button>
+        <button type="button" data-fb-filter="done" aria-pressed="false">Выполненные</button>
+        <button type="button" data-fb-filter="all" aria-pressed="false">Все</button>
+      </div>
+      <div class="segmented" role="group" aria-label="Фильтр по типу">
+        <button type="button" class="active" data-fb-kind-filter="all" aria-pressed="true">Все типы</button>
+        <button type="button" data-fb-kind-filter="fix" aria-pressed="false">Исправление</button>
+        <button type="button" data-fb-kind-filter="addition" aria-pressed="false">Дополнение</button>
+      </div>
+      <span class="fb-toolbar-spacer"></span>
+      <button class="btn" id="feedbackCopySpec" type="button">Скопировать как ТЗ</button>
+      <button class="btn btn-primary" id="feedbackDownloadSpec" type="button">Скачать .md</button>
+    </div>
+
+    <div class="table-wrap fb-table-wrap">
+      <table class="fb-table">
+        <colgroup>
+          <col style="width: 13%">
+          <col style="width: 9%">
+          <col style="width: 15%">
+          <col style="width: 18%">
+          <col style="width: 27%">
+          <col style="width: 9%">
+          <col style="width: 9%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Создана</th>
+            <th>Тип</th>
+            <th>Контекст</th>
+            <th>Элемент</th>
+            <th>Комментарий</th>
+            <th>Статус</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id="feedbackBody"></tbody>
+      </table>
+    </div>
+
+    <div class="modal-foot">
+      <span class="modal-note" id="feedbackModalMeta">Открытых: 0 · всего: 0</span>
+      <span class="modal-note">Alt+C · инспектор заметок</span>
     </div>
   </div>
 </div>
@@ -2051,9 +2679,12 @@
     wells: [],
     rules: [],
     quarantine: null,
+    quarantineMode: 'existing',
+    ruleEditIndex: null,
     detailPath: '',
     seq: 0,
-    audit: { wells: [], options: [], pad: '', well: '', at: null, loaded: false, loading: false },
+    audit: { wells: [], options: [], pad: '', well: '', at: null, loaded: false, loading: false, rknbk: false },
+    feedback: { notes: [], filter: 'open', kindFilter: 'all', draftKind: 'fix', inspect: false, target: null, loaded: false },
   };
 
   const STATUS_META = {
@@ -2087,6 +2718,17 @@
     rar: 'ext-zip',
   };
 
+  const RULE_SUBFOLDER_DEFAULTS = [
+    '400_Perform Services/01 DD/03 Survey',
+    '400_Perform Services/01 DD/10 Drilling parameters & Slide Sheet',
+    '400_Perform Services/01 DD/16 Cheklist & HMS',
+    '400_Perform Services/02 MWD/15 Other',
+    '400_Perform Services/02 MWD/03 Survey',
+    '400_Perform Services/03 TFO/15 Other',
+    '600_Complete Reports/02 EOWR/2 - FINAL REPORT',
+    '600_Complete Reports/01 DDR/1 - FINAL REPORT',
+  ];
+
   const ICON_INBOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4"></path><path d="M5 5h14l2 8v5H3v-5l2-8Z"></path></svg>';
   const ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>';
 
@@ -2119,6 +2761,13 @@
     const clean = String(name || '');
     const dot = clean.lastIndexOf('.');
     return dot > 0 ? clean.slice(dot + 1).toLowerCase() : '';
+  }
+
+  function splitList(value) {
+    return String(value || '')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
   }
 
   function extTag(name) {
@@ -2443,7 +3092,7 @@
       const button = el(id);
       if (button) button.disabled = Boolean(flag || STATE.busy);
     };
-    ['runBtn', 'scanBtn', 'scanSettingsBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'outlookBtn'].forEach((id) => disable(id, false));
+    ['runBtn', 'scanBtn', 'scanSettingsBtn', 'browseBtn', 'padsBtn', 'reloadBtn', 'outlookBtn', 'addRuleBtn'].forEach((id) => disable(id, false));
     disable('exportQueueBtn', STATE.queue.length === 0);
     disable('exportJournalBtn', STATE.log.length === 0);
     disable('copyLogBtn', STATE.log.length === 0);
@@ -2511,7 +3160,9 @@
   let quarantineTrigger = null;
 
   function modalOpen() {
-    return !el('helpModal').hidden || !el('detailModal').hidden || !el('quarantineModal').hidden;
+    return !el('helpModal').hidden || !el('detailModal').hidden ||
+      !el('quarantineModal').hidden || !el('ruleModal').hidden ||
+      !el('feedbackModal').hidden;
   }
 
   function openHelp(anchorId) {
@@ -2577,9 +3228,89 @@
   }
 
   function updateQuarantineSubmit() {
-    const hasWell = Boolean(el('quarantineWell').value);
-    const hasRule = el('quarantineRule').value !== '';
-    el('quarantineSubmit').disabled = STATE.busy || !hasWell || !hasRule;
+    const create = STATE.quarantineMode === 'create';
+    let disabled = false;
+    if (create) {
+      const deleteRule = el('qNewRuleDelete').checked;
+      const hasName = el('qNewRuleName').value.trim() !== '';
+      const hasMatchers = el('qNewRuleKeywords').value.trim() !== '' || el('qNewRuleExtensions').value.trim() !== '';
+      const hasFolder = deleteRule || el('qNewRuleFolder').value.trim() !== '';
+      const hasWell = deleteRule || Boolean(el('quarantineWell').value);
+      disabled = STATE.busy || !hasName || !hasMatchers || !hasFolder || !hasWell;
+      el('quarantineSaveRuleOnly').disabled = STATE.busy || !hasName || !hasMatchers || !hasFolder;
+    } else {
+      const rule = selectedQuarantineRule();
+      const deleteRule = Boolean(rule && rule.delete);
+      const hasWell = deleteRule || Boolean(el('quarantineWell').value);
+      disabled = STATE.busy || !hasWell || el('quarantineRule').value === '';
+    }
+    el('quarantineSubmit').disabled = disabled;
+  }
+
+  function selectedQuarantineRule() {
+    const raw = el('quarantineRule').value;
+    if (raw === '') return null;
+    return (STATE.rules || [])[Number(raw)] || null;
+  }
+
+  function syncQuarantineWellState() {
+    const create = STATE.quarantineMode === 'create';
+    const deleteRule = create
+      ? el('qNewRuleDelete').checked
+      : Boolean((selectedQuarantineRule() || {}).delete);
+    el('quarantineWell').disabled = deleteRule;
+    if (create) el('qNewRuleFolder').disabled = deleteRule;
+    if (create) {
+      el('quarantineNote').textContent = deleteRule
+        ? 'Правило будет добавлено в rules.json, файл будет удалён'
+        : 'Правило будет добавлено в rules.json, файл — в папку скважины';
+    } else {
+      el('quarantineNote').textContent = deleteRule
+        ? 'Файл будет удалён без перемещения'
+        : 'Файл будет перемещён в папку выбранной скважины';
+    }
+    updateQuarantineSubmit();
+  }
+
+  function syncQuarantineMode() {
+    const create = STATE.quarantineMode === 'create';
+    el('quarantineExisting').hidden = create;
+    el('quarantineCreate').hidden = !create;
+    document.querySelectorAll('#quarantineModal [data-qmode]').forEach((button) => {
+      const active = button.dataset.qmode === STATE.quarantineMode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    el('quarantineSaveRuleOnly').hidden = !create;
+    el('quarantineSubmit').textContent = create ? 'Создать и назначить' : 'Назначить';
+    syncQuarantineWellState();
+  }
+
+  function quarantineRulePayload() {
+    const deleteRule = el('qNewRuleDelete').checked;
+    return {
+      name: el('qNewRuleName').value.trim(),
+      target_subfolder: deleteRule ? '' : el('qNewRuleFolder').value.trim(),
+      keywords: splitList(el('qNewRuleKeywords').value),
+      extensions: splitList(el('qNewRuleExtensions').value),
+      run_subfolder: el('qNewRuleRun').checked,
+      auto_number: el('qNewRuleAutoNum').checked,
+      overwrite: el('qNewRuleOverwrite').checked,
+      section_subfolder: el('qNewRuleSection').checked,
+      delete: deleteRule,
+    };
+  }
+
+  function quarantineRuleOptionsHtml() {
+    return (STATE.rules || []).length
+      ? STATE.rules.map((rule, index) => {
+          const marker = rule.delete ? ' [Удаление]' : (rule.overwrite ? ' [Замена]' : '');
+          const target = rule.delete ? 'удаление файла' : (rule.target_subfolder || 'без подпапки');
+          return '<option value="' + index + '">' +
+            escapeHtml(rule.name || ('Правило ' + (index + 1))) + marker + ' → ' +
+            escapeHtml(target) + '</option>';
+        }).join('')
+      : '<option value="">Правила не загружены</option>';
   }
 
   function openQuarantine(id) {
@@ -2587,6 +3318,7 @@
     if (!item) return;
     quarantineTrigger = document.activeElement;
     STATE.quarantine = item;
+    STATE.quarantineMode = 'existing';
 
     el('quarantineFile').textContent = item.fileName;
     el('quarantinePath').textContent = quarantineSourcePath(item) || '—';
@@ -2600,16 +3332,21 @@
       : '<option value="">Нет скважин — выполните скан</option>';
     if (guessed && wells.indexOf(guessed) !== -1) el('quarantineWell').value = guessed;
 
-    el('quarantineRule').innerHTML = (STATE.rules || []).length
-      ? STATE.rules.map((rule, index) => '<option value="' + index + '">' +
-          escapeHtml(rule.name || ('Правило ' + (index + 1))) + ' → ' +
-          escapeHtml(rule.target_subfolder || 'без подпапки') + '</option>').join('')
-      : '<option value="">Правила не загружены</option>';
+    el('quarantineRule').innerHTML = quarantineRuleOptionsHtml();
 
     el('quarantineAddKeyword').checked = false;
     el('quarantineKeyword').value = suggestedKeyword(item.fileName);
     el('quarantineKeyword').disabled = true;
-    updateQuarantineSubmit();
+
+    el('qNewRuleName').value = '';
+    el('qNewRuleFolder').value = '';
+    el('qNewRuleKeywords').value = suggestedKeyword(item.fileName);
+    el('qNewRuleExtensions').value = extOf(item.fileName);
+    el('qNewRulePosition').value = 'top';
+    ['qNewRuleRun', 'qNewRuleAutoNum', 'qNewRuleOverwrite', 'qNewRuleSection', 'qNewRuleDelete']
+      .forEach((field) => { el(field).checked = false; });
+
+    syncQuarantineMode();
 
     el('quarantineModal').hidden = false;
     document.body.classList.add('modal-open');
@@ -2620,6 +3357,7 @@
     el('quarantineModal').hidden = true;
     document.body.classList.remove('modal-open');
     STATE.quarantine = null;
+    STATE.quarantineMode = 'existing';
     if (quarantineTrigger && typeof quarantineTrigger.focus === 'function') quarantineTrigger.focus({ preventScroll: true });
     quarantineTrigger = null;
   }
@@ -2628,37 +3366,814 @@
     const item = STATE.quarantine;
     if (!item || STATE.busy) return;
     const filePath = quarantineSourcePath(item);
-    const well = el('quarantineWell').value;
-    const ruleIndex = el('quarantineRule').value;
     if (!filePath) {
       showToast('Не удалось определить путь файла', 'warn');
       return;
     }
-    if (!well) {
-      showToast('Выберите скважину', 'warn');
-      return;
+
+    const create = STATE.quarantineMode === 'create';
+    const payload = { file_path: filePath };
+    let ruleName = '';
+
+    if (create) {
+      const rule = quarantineRulePayload();
+      if (!rule.name) {
+        showToast('Укажите название правила', 'warn');
+        return;
+      }
+      if (!rule.keywords.length && !rule.extensions.length) {
+        showToast('Укажите хотя бы одно ключевое слово или расширение', 'warn');
+        return;
+      }
+      if (!rule.delete && !rule.target_subfolder) {
+        showToast('Укажите папку назначения', 'warn');
+        return;
+      }
+      const well = rule.delete ? '' : el('quarantineWell').value;
+      if (!rule.delete && !well) {
+        showToast('Выберите скважину', 'warn');
+        return;
+      }
+      ruleName = rule.name;
+      payload.well_key = well;
+      payload.new_rule = rule;
+      payload.position = el('qNewRulePosition').value;
+    } else {
+      const ruleIndex = el('quarantineRule').value;
+      const rule = selectedQuarantineRule();
+      if (!rule) {
+        showToast('Выберите правило из rules.json', 'warn');
+        return;
+      }
+      const well = rule.delete ? '' : el('quarantineWell').value;
+      if (!rule.delete && !well) {
+        showToast('Выберите скважину', 'warn');
+        return;
+      }
+      ruleName = rule.name || '';
+      payload.well_key = well;
+      payload.rule_index = Number(ruleIndex);
+      payload.add_keyword = el('quarantineAddKeyword').checked ? el('quarantineKeyword').value.trim() : '';
     }
-    if (ruleIndex === '') {
-      showToast('Выберите правило из rules.json', 'warn');
-      return;
-    }
+
     setBusy(true);
     try {
-      const result = await api('/api/quarantine/resolve', {
-        file_path: filePath,
-        well_key: well,
-        rule_index: Number(ruleIndex),
-        add_keyword: el('quarantineAddKeyword').checked ? el('quarantineKeyword').value.trim() : '',
-      });
+      const result = await api('/api/quarantine/resolve', payload);
+      if (result && Array.isArray(result.rules)) applyRulesState(result);
       closeQuarantine();
       STATE.queue = STATE.queue.filter((row) => row.id !== item.id);
       renderQueue();
-      logLine('OK', 'Карантин: файл назначен', item.fileName + ' → ' + ((result && result.target_path) || ''));
-      showToast('Файл назначен: ' + item.fileName, 'ok');
+      const deleted = Boolean(result && result.deleted);
+      const target = String((result && result.target_path) || '');
+      logLine('OK', deleted ? 'Карантин: файл удалён' : 'Карантин: файл назначен',
+        item.fileName + (create ? ' · правило «' + ruleName + '»' : '') + (target ? ' → ' + target : ''));
+      showToast(deleted ? 'Файл удалён: ' + item.fileName : 'Файл назначен: ' + item.fileName, 'ok');
       await loadState(true);
     } catch (err) {
       logLine('ERROR', 'Не удалось назначить файл', err.message);
       showToast('Ошибка назначения: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveQuarantineRuleOnly() {
+    if (STATE.busy) return;
+    const rule = quarantineRulePayload();
+    if (!rule.name) {
+      showToast('Укажите название правила', 'warn');
+      return;
+    }
+    if (!rule.keywords.length && !rule.extensions.length) {
+      showToast('Укажите хотя бы одно ключевое слово или расширение', 'warn');
+      return;
+    }
+    if (!rule.delete && !rule.target_subfolder) {
+      showToast('Укажите папку назначения', 'warn');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await api('/api/rules', { rule: rule, position: el('qNewRulePosition').value });
+      applyRulesState(result);
+      const select = el('quarantineRule');
+      select.innerHTML = quarantineRuleOptionsHtml();
+      if (result && Number.isInteger(Number(result.index))) select.value = String(Number(result.index));
+      STATE.quarantineMode = 'existing';
+      syncQuarantineMode();
+      logLine('OK', 'Правило добавлено', rule.name + ' → ' + (rule.target_subfolder || 'удаление файла'));
+      showToast('Правило сохранено: ' + rule.name, 'ok');
+    } catch (err) {
+      logLine('ERROR', 'Не удалось сохранить правило', err.message);
+      showToast('Ошибка сохранения правила: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* -------------------------------------------------------------- feedback */
+
+  const FEEDBACK_KIND_LABELS = { fix: 'Исправление', addition: 'Дополнение' };
+
+  function feedbackKind(note) {
+    return note && note.kind === 'addition' ? 'addition' : 'fix';
+  }
+
+  function feedbackKindLabel(kind) {
+    return FEEDBACK_KIND_LABELS[kind === 'addition' ? 'addition' : 'fix'];
+  }
+
+  function activeFeedbackTab() {
+    const node = document.querySelector('.nav-item[data-view].active');
+    const view = node && node.dataset ? String(node.dataset.view || '') : '';
+    return view || 'queue';
+  }
+
+  function activeFeedbackSubtab() {
+    const modals = ['quarantineModal', 'ruleModal', 'detailModal', 'helpModal'];
+    for (let i = 0; i < modals.length; i += 1) {
+      const node = el(modals[i]);
+      if (node && !node.hidden) return modals[i];
+    }
+    const panel = document.querySelector('.panel.active');
+    return panel ? String(panel.id || '').replace(/^panel-/, '') : '';
+  }
+
+  function cssSelector(element) {
+    if (!element || element.nodeType !== 1) return '';
+    const parts = [];
+    let node = element;
+    let depth = 0;
+    while (node && node.nodeType === 1 && depth < 5) {
+      if (node === document.body || node === document.documentElement) break;
+      if (node.id) {
+        parts.unshift('#' + node.id);
+        break;
+      }
+      const classes = Array.from(node.classList || [])
+        .filter((name) => name && name !== 'inspect-highlight')
+        .slice(0, 2);
+      let part = String(node.tagName || '').toLowerCase();
+      if (classes.length) part += '.' + classes.join('.');
+      const parent = node.parentElement;
+      if (parent) {
+        const siblings = Array.from(parent.children).filter((child) => child.tagName === node.tagName);
+        if (siblings.length > 1) part += ':nth-of-type(' + (siblings.indexOf(node) + 1) + ')';
+      }
+      parts.unshift(part);
+      node = parent;
+      depth += 1;
+    }
+    return parts.join(' > ');
+  }
+
+  function elementText(element) {
+    if (!element) return '';
+    const raw = element.innerText || element.textContent || element.getAttribute('aria-label') || element.value || '';
+    return String(raw).replace(/\s+/g, ' ').trim().slice(0, 240);
+  }
+
+  let inspectHover = null;
+  let feedbackTrigger = null;
+  let feedbackModalTrigger = null;
+
+  function clearInspectHighlight() {
+    if (!inspectHover) return;
+    inspectHover.classList.remove('inspect-highlight');
+    inspectHover = null;
+  }
+
+  function isFeedbackUi(node) {
+    if (!node || !node.closest) return false;
+    return Boolean(node.closest('#feedbackPopover, #feedbackModal, #devFeedbackToggle, #feedbackListBtn'));
+  }
+
+  function inspectTarget(event) {
+    const node = event.target;
+    if (!node || node.nodeType !== 1) return null;
+    if (node === document.body || node === document.documentElement) return null;
+    if (isFeedbackUi(node)) return null;
+    return node;
+  }
+
+  function onInspectOver(event) {
+    if (!STATE.feedback.inspect) return;
+    const node = inspectTarget(event);
+    if (!node || node === inspectHover) return;
+    clearInspectHighlight();
+    inspectHover = node;
+    node.classList.add('inspect-highlight');
+  }
+
+  function onInspectOut(event) {
+    if (!STATE.feedback.inspect) return;
+    const node = inspectTarget(event);
+    if (!node || node !== inspectHover) return;
+    clearInspectHighlight();
+  }
+
+  function onInspectClick(event) {
+    if (!STATE.feedback.inspect) return;
+    const node = inspectTarget(event);
+    if (!node) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openFeedbackPopover(node);
+  }
+
+  function setInspectMode(enabled) {
+    STATE.feedback.inspect = Boolean(enabled);
+    document.body.classList.toggle('inspect-mode', STATE.feedback.inspect);
+    const toggle = el('devFeedbackToggle');
+    if (toggle) {
+      toggle.classList.toggle('active', STATE.feedback.inspect);
+      toggle.setAttribute('aria-pressed', STATE.feedback.inspect ? 'true' : 'false');
+    }
+    if (!STATE.feedback.inspect) {
+      clearInspectHighlight();
+      hideFeedbackPopover();
+    }
+  }
+
+  function positionFeedbackPopover(node) {
+    const popover = el('feedbackPopover');
+    popover.hidden = false;
+    const width = popover.offsetWidth || 380;
+    const height = popover.offsetHeight || 320;
+    const rect = node && node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+    let left = window.innerWidth - width - 16;
+    let top = 76;
+    if (rect) {
+      left = rect.left;
+      top = rect.bottom + 8;
+      if (top + height > window.innerHeight - 12) top = Math.max(12, rect.top - height - 8);
+    }
+    if (left + width > window.innerWidth - 12) left = window.innerWidth - width - 12;
+    if (left < 12) left = 12;
+    if (top < 12) top = 12;
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+  }
+
+  function syncFeedbackKind(kind) {
+    STATE.feedback.draftKind = kind === 'addition' ? 'addition' : 'fix';
+    document.querySelectorAll('#feedbackPopover [data-fb-kind]').forEach((button) => {
+      const active = button.dataset.fbKind === STATE.feedback.draftKind;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function openFeedbackPopover(node) {
+    const target = node || document.querySelector('.panel.active') || document.body;
+    STATE.feedback.target = target;
+    const tabName = activeFeedbackTab();
+    const subName = activeFeedbackSubtab();
+    const selector = cssSelector(target);
+    feedbackTrigger = document.activeElement;
+    el('feedbackTarget').textContent = tabName + (subName ? ' / ' + subName : '') + (selector ? ' · ' + selector : '');
+    el('feedbackTab').value = tabName;
+    el('feedbackSubtab').value = subName;
+    el('feedbackSelector').value = selector;
+    el('feedbackElementText').value = elementText(target);
+    el('feedbackComment').value = '';
+    syncFeedbackKind('fix');
+    positionFeedbackPopover(target);
+    el('feedbackComment').focus({ preventScroll: true });
+  }
+
+  function hideFeedbackPopover() {
+    const popover = el('feedbackPopover');
+    if (!popover || popover.hidden) return;
+    popover.hidden = true;
+    STATE.feedback.target = null;
+    if (feedbackTrigger && typeof feedbackTrigger.focus === 'function') {
+      feedbackTrigger.focus({ preventScroll: true });
+    }
+    feedbackTrigger = null;
+  }
+
+  function feedbackNotesSorted() {
+    return (STATE.feedback.notes || []).slice().sort((a, b) => {
+      const left = Date.parse(a.created_at) || 0;
+      const right = Date.parse(b.created_at) || 0;
+      return right - left;
+    });
+  }
+
+  function feedbackOpenCount() {
+    return (STATE.feedback.notes || []).filter((note) => note.status !== 'done').length;
+  }
+
+  function updateFeedbackBadges() {
+    const open = feedbackOpenCount();
+    const badge = el('devFeedbackBadge');
+    if (badge) {
+      badge.hidden = open === 0;
+      badge.textContent = open > 99 ? '99+' : String(open);
+    }
+    const count = el('feedbackListCount');
+    if (count) count.textContent = String(open);
+    const listBtn = el('feedbackListBtn');
+    if (listBtn) listBtn.classList.toggle('has-notes', open > 0);
+    const meta = el('feedbackModalMeta');
+    if (meta) meta.textContent = 'Открытых: ' + open + ' · всего: ' + (STATE.feedback.notes || []).length;
+  }
+
+  function syncFeedbackFilters() {
+    document.querySelectorAll('#feedbackModal [data-fb-filter]').forEach((button) => {
+      const active = button.dataset.fbFilter === STATE.feedback.filter;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('#feedbackModal [data-fb-kind-filter]').forEach((button) => {
+      const active = button.dataset.fbKindFilter === STATE.feedback.kindFilter;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function feedbackStatusMatch(note) {
+    if (STATE.feedback.filter === 'all') return true;
+    if (STATE.feedback.filter === 'done') return note.status === 'done';
+    return note.status !== 'done';
+  }
+
+  function feedbackKindMatch(note) {
+    return STATE.feedback.kindFilter === 'all' || feedbackKind(note) === STATE.feedback.kindFilter;
+  }
+
+  function feedbackRowHtml(note) {
+    const kind = feedbackKind(note);
+    const done = note.status === 'done';
+    const context = [note.tab, note.subtab].filter(Boolean).join(' / ') || '—';
+    const created = note.created_at ? formatDateTime(note.created_at) : '—';
+    const element = note.element_text || '';
+    const elementTitle = [note.selector, element].filter(Boolean).join(' · ');
+    return '<tr data-fb-id="' + escapeHtml(note.id) + '">' +
+      '<td class="fb-date">' + escapeHtml(created) + '</td>' +
+      '<td><span class="fb-kind ' + kind + '">' + escapeHtml(feedbackKindLabel(kind)) + '</span></td>' +
+      '<td><span class="fb-context" title="' + escapeHtml(context) + '">' + escapeHtml(context) + '</span></td>' +
+      '<td><span class="fb-element" title="' + escapeHtml(elementTitle) + '">' +
+        escapeHtml(note.selector || '—') +
+        (element ? '<br>' + escapeHtml(element) : '') +
+      '</span></td>' +
+      '<td><div class="fb-comment" title="' + escapeHtml(note.comment || '') + '">' + escapeHtml(note.comment || '') + '</div></td>' +
+      '<td><span class="badge ' + (done ? 'ok' : 'warn') + '">' + (done ? 'Выполнено' : 'Открыта') + '</span></td>' +
+      '<td><div class="row-actions">' +
+        '<button class="btn btn-xs" type="button" data-fb-toggle="' + escapeHtml(note.id) + '" title="' +
+          (done ? 'Вернуть в работу' : 'Отметить выполненной') + '">' + (done ? '↺' : '✓') + '</button>' +
+        '<button class="btn btn-xs" type="button" data-fb-edit="' + escapeHtml(note.id) + '" title="Изменить текст">✎</button>' +
+        '<button class="btn btn-xs" type="button" data-fb-remove="' + escapeHtml(note.id) + '" title="Удалить заметку">✕</button>' +
+      '</div></td>' +
+    '</tr>';
+  }
+
+  function renderFeedback() {
+    const body = el('feedbackBody');
+    if (!body) return;
+    const notes = feedbackNotesSorted().filter((note) => feedbackStatusMatch(note) && feedbackKindMatch(note));
+    if (notes.length) {
+      body.innerHTML = notes.map(feedbackRowHtml).join('');
+    } else if (!(STATE.feedback.notes || []).length) {
+      body.innerHTML = '<tr><td colspan="7"><div class="empty">' +
+        '<div class="empty-title">Заметок пока нет</div>' +
+        '<div class="empty-sub">Включите инспектор (Alt+C) и кликните по элементу интерфейса, чтобы оставить заметку.</div>' +
+      '</div></td></tr>';
+    } else {
+      body.innerHTML = '<tr><td colspan="7"><div class="empty">' +
+        '<div class="empty-title">Ничего не найдено</div>' +
+        '<div class="empty-sub">Измените фильтр по статусу или типу.</div>' +
+      '</div></td></tr>';
+    }
+    updateFeedbackBadges();
+    syncFeedbackFilters();
+  }
+
+  async function loadFeedbackNotes(silent) {
+    try {
+      const notes = await api('/api/dev-feedback');
+      STATE.feedback.notes = Array.isArray(notes) ? notes : [];
+      STATE.feedback.loaded = true;
+      renderFeedback();
+    } catch (err) {
+      if (!silent) showToast('Не удалось загрузить заметки: ' + err.message, 'error', 5200);
+    }
+  }
+
+  async function saveFeedbackNote() {
+    if (STATE.busy) return;
+    const comment = el('feedbackComment').value.trim();
+    if (!comment) {
+      showToast('Опишите, что нужно исправить или дополнить', 'warn');
+      el('feedbackComment').focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      const note = await api('/api/dev-feedback', {
+        tab: el('feedbackTab').value,
+        subtab: el('feedbackSubtab').value,
+        kind: STATE.feedback.draftKind,
+        selector: el('feedbackSelector').value,
+        element_text: el('feedbackElementText').value,
+        comment: comment,
+      });
+      if (note && note.id) STATE.feedback.notes.push(note);
+      hideFeedbackPopover();
+      renderFeedback();
+      showToast(feedbackKindLabel(note && note.kind) + ' сохранено', 'ok');
+      await loadFeedbackNotes(true);
+    } catch (err) {
+      showToast('Не удалось сохранить заметку: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openFeedbackModal() {
+    feedbackModalTrigger = document.activeElement;
+    if (STATE.feedback.inspect) setInspectMode(false);
+    el('feedbackModal').hidden = false;
+    document.body.classList.add('modal-open');
+    syncFeedbackFilters();
+    renderFeedback();
+    el('feedbackModalClose').focus({ preventScroll: true });
+    loadFeedbackNotes(true);
+  }
+
+  function closeFeedbackModal() {
+    el('feedbackModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    if (feedbackModalTrigger && typeof feedbackModalTrigger.focus === 'function') {
+      feedbackModalTrigger.focus({ preventScroll: true });
+    }
+    feedbackModalTrigger = null;
+  }
+
+  function feedbackNoteByID(id) {
+    return (STATE.feedback.notes || []).find((note) => note.id === id) || null;
+  }
+
+  async function patchFeedbackNote(id, patch) {
+    const note = await api('/api/dev-feedback/' + encodeURIComponent(id), patch, 'PATCH');
+    if (note && note.id) {
+      const index = STATE.feedback.notes.findIndex((item) => item.id === note.id);
+      if (index >= 0) STATE.feedback.notes[index] = note;
+    }
+    renderFeedback();
+    return note;
+  }
+
+  async function toggleFeedbackStatus(id) {
+    const note = feedbackNoteByID(id);
+    if (!note) return;
+    const done = note.status === 'done';
+    try {
+      await patchFeedbackNote(id, { status: done ? 'open' : 'done' });
+      showToast(done ? 'Заметка возвращена в работу' : 'Заметка отмечена выполненной', 'ok');
+    } catch (err) {
+      showToast('Не удалось обновить статус: ' + err.message, 'error', 5200);
+    }
+  }
+
+  async function editFeedbackNote(id) {
+    const note = feedbackNoteByID(id);
+    if (!note) return;
+    const next = window.prompt('Текст заметки', note.comment || '');
+    if (next === null) return;
+    const comment = next.trim();
+    if (!comment) {
+      showToast('Комментарий не может быть пустым', 'warn');
+      return;
+    }
+    try {
+      await patchFeedbackNote(id, { comment: comment });
+      showToast('Заметка обновлена', 'ok');
+    } catch (err) {
+      showToast('Не удалось изменить заметку: ' + err.message, 'error', 5200);
+    }
+  }
+
+  async function removeFeedbackNote(id) {
+    const note = feedbackNoteByID(id);
+    if (!note) return;
+    const preview = String(note.comment || '').slice(0, 160);
+    if (!window.confirm('Удалить заметку?\n' + preview)) return;
+    try {
+      await api('/api/dev-feedback/' + encodeURIComponent(id), undefined, 'DELETE');
+      STATE.feedback.notes = STATE.feedback.notes.filter((item) => item.id !== id);
+      renderFeedback();
+      showToast('Заметка удалена', 'ok');
+    } catch (err) {
+      showToast('Не удалось удалить заметку: ' + err.message, 'error', 5200);
+    }
+  }
+
+  function appendFeedbackSpecSection(lines, title, notes) {
+    if (!notes.length) return;
+    lines.push('## ' + title);
+    lines.push('');
+    notes.forEach((note, index) => {
+      const kind = feedbackKind(note);
+      const context = [note.tab, note.subtab].filter(Boolean).join(' / ') || '—';
+      lines.push('### ' + (index + 1) + '. ' + feedbackKindLabel(kind));
+      lines.push('');
+      lines.push('- **Тип:** ' + feedbackKindLabel(kind));
+      lines.push('- **Вкладка:** ' + (note.tab || '—'));
+      lines.push('- **Контекст:** ' + context);
+      lines.push('- **CSS-селектор:** ' + (note.selector ? '`' + note.selector + '`' : '—'));
+      lines.push('- **Фрагмент элемента:** ' + (note.element_text ? '«' + note.element_text + '»' : '—'));
+      lines.push('- **Создана:** ' + (note.created_at ? formatDateTime(note.created_at) : '—'));
+      lines.push('');
+      lines.push('**Суть задачи:** ' + String(note.comment || '').trim());
+      lines.push('');
+    });
+  }
+
+  function feedbackSpec() {
+    const notes = feedbackNotesSorted().filter((note) => note.status !== 'done');
+    if (!notes.length) return '';
+    const lines = [];
+    lines.push('# ТЗ по заметкам · Korin+ DrillingDispatcher');
+    lines.push('');
+    lines.push('- **Выгрузка:** ' + formatDateTime(new Date()));
+    lines.push('- **Заметок в работе:** ' + notes.length);
+    lines.push('');
+    appendFeedbackSpecSection(lines, 'Исправления', notes.filter((note) => feedbackKind(note) === 'fix'));
+    appendFeedbackSpecSection(lines, 'Дополнения', notes.filter((note) => feedbackKind(note) === 'addition'));
+    return lines.join('\n').trim() + '\n';
+  }
+
+  async function copyFeedbackSpec() {
+    const text = feedbackSpec();
+    if (!text) {
+      showToast('Нет открытых заметок для ТЗ', 'warn');
+      return;
+    }
+    const copied = await copyToClipboard(text);
+    showToast(copied ? 'ТЗ скопировано в буфер обмена' : 'Не удалось скопировать ТЗ', copied ? 'ok' : 'error');
+  }
+
+  function downloadFeedbackSpec() {
+    const text = feedbackSpec();
+    if (!text) {
+      showToast('Нет открытых заметок для ТЗ', 'warn');
+      return;
+    }
+    const date = new Date();
+    const name = 'sorter-tz-' + date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) + '.md';
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('ТЗ выгружено: ' + name, 'ok');
+  }
+
+  /* ------------------------------------------------------------------ rules */
+
+  function refreshRuleSubfolderSuggestions() {
+    const node = el('ruleSubfolderSuggestions');
+    if (!node) return;
+    const values = RULE_SUBFOLDER_DEFAULTS.slice();
+    (STATE.rules || []).forEach((rule) => {
+      const subfolder = String(rule.target_subfolder || '').trim();
+      if (subfolder) values.push(subfolder);
+    });
+    const unique = Array.from(new Set(values.filter(Boolean)));
+    node.innerHTML = unique.map((value) => '<option value="' + escapeHtml(value) + '"></option>').join('');
+  }
+
+  function applyRulesState(result) {
+    if (!result) return;
+    if (Array.isArray(result.rules)) STATE.rules = result.rules;
+    const count = Number(result.rules_count);
+    STATE.info.rules = Number.isFinite(count) ? count : (STATE.rules || []).length;
+    el('chipRules').textContent = STATE.info.rules;
+    refreshRuleSubfolderSuggestions();
+    renderRules();
+  }
+
+  function ruleFlagList(rule) {
+    const flags = [];
+    if (rule.delete) flags.push({ label: 'Удаление', cls: 'danger' });
+    else if (rule.overwrite) flags.push({ label: 'Замена', cls: 'warn' });
+    if (rule.run_subfolder) flags.push({ label: 'Рейс', cls: '' });
+    if (rule.auto_number) flags.push({ label: 'Нумерация', cls: 'info' });
+    if (rule.section_subfolder) flags.push({ label: 'Секция', cls: '' });
+    if (rule.extract_msg_attachments) flags.push({ label: 'Вложения .msg', cls: '' });
+    if (rule.extract_to_named_subfolder) flags.push({ label: 'Архив', cls: '' });
+    return flags;
+  }
+
+  function ruleFlagBadges(rule) {
+    return ruleFlagList(rule)
+      .map((flag) => '<span class="rule-flag ' + flag.cls + '">' + escapeHtml(flag.label) + '</span>')
+      .join('');
+  }
+
+  function ruleRowHtml(rule, index, total) {
+    const target = rule.delete
+      ? '<span class="badge err">Удаление файла</span>'
+      : '<span class="path-text" title="' + escapeHtml(rule.target_subfolder || '') + '">' +
+        escapeHtml(rule.target_subfolder || '—') + '</span>';
+    const keywords = (rule.keywords || []).length ? rule.keywords.join(', ') : '—';
+    const extensions = (rule.extensions || []).length
+      ? rule.extensions.map((ext) => String(ext).replace(/^\./, '').toUpperCase()).join(', ')
+      : '—';
+    return '<tr data-rule-row="' + index + '">' +
+      '<td class="num">' + (index + 1) + '</td>' +
+      '<td>' +
+        '<div class="rule-name">' + escapeHtml(rule.name || ('Правило ' + (index + 1))) + '</div>' +
+        '<div class="rule-flags">' + ruleFlagBadges(rule) + '</div>' +
+      '</td>' +
+      '<td>' + target + '</td>' +
+      '<td><div class="rule-keywords">' + escapeHtml(keywords) + '</div></td>' +
+      '<td><div class="rule-exts">' + escapeHtml(extensions) + '</div></td>' +
+      '<td><div class="rules-actions">' +
+        '<button class="btn btn-xs" type="button" data-rule-up="' + index + '" title="Выше" aria-label="Поднять правило"' +
+          (index === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button class="btn btn-xs" type="button" data-rule-down="' + index + '" title="Ниже" aria-label="Опустить правило"' +
+          (index === total - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button class="btn btn-xs" type="button" data-rule-edit="' + index + '">Изменить</button>' +
+        '<button class="btn btn-xs" type="button" data-rule-delete="' + index + '">Удалить</button>' +
+      '</div></td>' +
+    '</tr>';
+  }
+
+  function renderRules() {
+    const tbody = el('rulesTableBody');
+    if (!tbody) return;
+    const rules = STATE.rules || [];
+    const query = String(el('rulesSearch').value || '').trim().toLowerCase();
+    const rows = rules.map((rule, index) => ({ rule: rule, index: index })).filter((entry) => {
+      if (!query) return true;
+      const haystack = [
+        entry.rule.name,
+        entry.rule.target_subfolder,
+        (entry.rule.keywords || []).join(' '),
+        (entry.rule.extensions || []).join(' '),
+        ruleFlagList(entry.rule).map((flag) => flag.label).join(' '),
+      ].join(' ').toLowerCase();
+      return haystack.includes(query);
+    });
+
+    if (!rules.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty">' +
+        '<div class="empty-title">Правила не загружены</div>' +
+        '<div class="empty-sub">Нажмите «Перечитать rules.json» или добавьте новое правило.</div>' +
+      '</div></td></tr>';
+    } else if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty">' +
+        '<div class="empty-title">Ничего не найдено</div>' +
+        '<div class="empty-sub">Измените поисковый запрос.</div>' +
+      '</div></td></tr>';
+    } else {
+      tbody.innerHTML = rows.map((entry) => ruleRowHtml(entry.rule, entry.index, rules.length)).join('');
+    }
+
+    el('rulesFootMeta').textContent = 'Правил: ' + rules.length +
+      (query && rows.length !== rules.length ? ' · показано ' + rows.length : '');
+  }
+
+  let ruleTrigger = null;
+
+  function syncRuleModalState() {
+    const deleteRule = el('ruleDelete').checked;
+    el('ruleFolder').disabled = deleteRule;
+  }
+
+  function openRuleModal(index) {
+    const hasIndex = Number.isInteger(index) && index >= 0 && index < (STATE.rules || []).length;
+    const rule = hasIndex ? STATE.rules[index] : null;
+    STATE.ruleEditIndex = hasIndex ? index : null;
+    ruleTrigger = document.activeElement;
+
+    el('ruleModalTitle').textContent = rule ? 'Изменить правило' : 'Новое правило';
+    el('ruleModalSave').textContent = rule ? 'Сохранить' : 'Создать правило';
+    el('ruleModalNote').textContent = rule
+      ? 'Изменения сохраняются в rules.json'
+      : 'Правило сохраняется в rules.json';
+    el('ruleName').value = rule ? (rule.name || '') : '';
+    el('ruleFolder').value = rule ? (rule.target_subfolder || '') : '';
+    el('ruleKeywords').value = rule ? (rule.keywords || []).join(', ') : '';
+    el('ruleExtensions').value = rule ? (rule.extensions || []).join(', ') : '';
+    el('rulePosition').value = 'top';
+    el('rulePositionField').hidden = Boolean(rule);
+    el('ruleRun').checked = Boolean(rule && rule.run_subfolder);
+    el('ruleAutoNum').checked = Boolean(rule && rule.auto_number);
+    el('ruleOverwrite').checked = Boolean(rule && rule.overwrite);
+    el('ruleSection').checked = Boolean(rule && rule.section_subfolder);
+    el('ruleDelete').checked = Boolean(rule && rule.delete);
+    syncRuleModalState();
+
+    el('ruleModal').hidden = false;
+    document.body.classList.add('modal-open');
+    el('ruleName').focus({ preventScroll: true });
+  }
+
+  function closeRuleModal() {
+    el('ruleModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    STATE.ruleEditIndex = null;
+    if (ruleTrigger && typeof ruleTrigger.focus === 'function') ruleTrigger.focus({ preventScroll: true });
+    ruleTrigger = null;
+  }
+
+  function ruleFormPayload() {
+    const original = STATE.ruleEditIndex != null && STATE.rules[STATE.ruleEditIndex]
+      ? STATE.rules[STATE.ruleEditIndex]
+      : {};
+    const deleteRule = el('ruleDelete').checked;
+    return Object.assign({}, original, {
+      name: el('ruleName').value.trim(),
+      target_subfolder: deleteRule ? '' : el('ruleFolder').value.trim(),
+      keywords: splitList(el('ruleKeywords').value),
+      extensions: splitList(el('ruleExtensions').value),
+      run_subfolder: el('ruleRun').checked,
+      auto_number: el('ruleAutoNum').checked,
+      overwrite: el('ruleOverwrite').checked,
+      section_subfolder: el('ruleSection').checked,
+      delete: deleteRule,
+    });
+  }
+
+  async function saveRule() {
+    if (STATE.busy) return;
+    const payload = ruleFormPayload();
+    if (!payload.name) {
+      showToast('Укажите название правила', 'warn');
+      return;
+    }
+    if (!payload.keywords.length && !payload.extensions.length) {
+      showToast('Укажите хотя бы одно ключевое слово или расширение', 'warn');
+      return;
+    }
+    if (!payload.delete && !payload.target_subfolder) {
+      showToast('Укажите папку назначения', 'warn');
+      return;
+    }
+
+    const isEdit = STATE.ruleEditIndex != null;
+    const index = STATE.ruleEditIndex;
+    setBusy(true);
+    try {
+      const result = isEdit
+        ? await api('/api/rules/' + index, { rule: payload }, 'PUT')
+        : await api('/api/rules', { rule: payload, position: el('rulePosition').value });
+      applyRulesState(result);
+      closeRuleModal();
+      logLine('OK', isEdit ? 'Правило изменено' : 'Правило создано', payload.name);
+      showToast((isEdit ? 'Правило сохранено: ' : 'Правило создано: ') + payload.name, 'ok');
+    } catch (err) {
+      logLine('ERROR', isEdit ? 'Не удалось изменить правило' : 'Не удалось создать правило', err.message);
+      showToast('Ошибка сохранения правила: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function moveRule(index, delta) {
+    if (STATE.busy) return;
+    const total = (STATE.rules || []).length;
+    const target = index + delta;
+    if (index < 0 || index >= total || target < 0 || target >= total) return;
+    setBusy(true);
+    try {
+      const result = await api('/api/rules/reorder', { from: index, to: target });
+      applyRulesState(result);
+      const moved = (STATE.rules || [])[target];
+      logLine('OK', 'Порядок правил изменён',
+        (moved && moved.name ? moved.name : '#' + (target + 1)) + ' → позиция ' + (target + 1));
+      showToast('Порядок правил обновлён', 'ok');
+    } catch (err) {
+      logLine('ERROR', 'Не удалось изменить порядок правил', err.message);
+      showToast('Ошибка изменения порядка: ' + err.message, 'error', 5200);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteRule(index) {
+    if (STATE.busy) return;
+    const rule = (STATE.rules || [])[index];
+    if (!rule) return;
+    const name = rule.name || ('#' + (index + 1));
+    if (!window.confirm('Удалить правило «' + name + '»?\nФайлы по нему больше не будут распределяться.')) return;
+    setBusy(true);
+    try {
+      const result = await api('/api/rules/' + index, undefined, 'DELETE');
+      applyRulesState(result);
+      logLine('OK', 'Правило удалено', name);
+      showToast('Правило удалено: ' + name, 'ok');
+    } catch (err) {
+      logLine('ERROR', 'Не удалось удалить правило', err.message);
+      showToast('Ошибка удаления правила: ' + err.message, 'error', 5200);
     } finally {
       setBusy(false);
     }
@@ -2837,6 +4352,8 @@
     updateInfo();
     setFreshness('settingsFreshness', new Date());
     syncAuditSelectors();
+    refreshRuleSubfolderSuggestions();
+    renderRules();
     syncActions();
   }
 
@@ -3149,14 +4666,20 @@
     const body = el('auditBody');
     const summary = el('auditSummary');
     const wells = STATE.audit.wells || [];
+    const rknbk = Boolean(STATE.audit.rknbk);
+    const checklist = rknbk ? '13 пунктов чек-листа (РКНБК)' : '17 пунктов чек-листа';
     if (!STATE.audit.loaded) {
-      summary.innerHTML = '<span class="badge neutral">Аудит ещё не запускался</span>';
+      summary.innerHTML = '<span class="badge neutral">Аудит ещё не запускался</span>' +
+        (rknbk ? '<span class="badge info">РКНБК</span>' : '');
+      el('auditFootMeta').textContent = checklist;
       body.innerHTML = '<div class="empty"><div class="empty-title">Откройте аудит рейсов</div>' +
         '<div class="empty-sub">Нажмите «Обновить», чтобы сверить документы с Nextcloud и SorterFolder.</div></div>';
       return;
     }
     if (!wells.length) {
-      summary.innerHTML = '<span class="badge warn">Скважины не найдены</span>';
+      summary.innerHTML = '<span class="badge warn">Скважины не найдены</span>' +
+        (rknbk ? '<span class="badge info">РКНБК</span>' : '');
+      el('auditFootMeta').textContent = checklist;
       body.innerHTML = '<div class="empty"><div class="empty-title">Нет скважин для аудита</div>' +
         '<div class="empty-sub">Проверьте базовый каталог Nextcloud и активные кусты в настройках.</div></div>';
       return;
@@ -3181,12 +4704,13 @@
     });
 
     summary.innerHTML =
+      (rknbk ? '<span class="badge info">РКНБК</span>' : '') +
       '<span class="badge info">Скважин: ' + wells.length + '</span>' +
       '<span class="badge neutral">Рейсов: ' + runs + '</span>' +
       '<span class="badge ' + (missing ? 'err' : 'ok') + '">Не хватает: ' + missing + '</span>' +
       '<span class="badge ' + (queued ? 'warn' : 'neutral') + '">В очереди: ' + queued + '</span>';
     body.innerHTML = wells.map(auditWellHtml).join('');
-    el('auditFootMeta').textContent = 'Скважин: ' + wells.length + ' · рейсов: ' + runs + ' · 17 пунктов чек-листа';
+    el('auditFootMeta').textContent = 'Скважин: ' + wells.length + ' · рейсов: ' + runs + ' · ' + checklist;
   }
 
   function uniqueValues(values) {
@@ -3248,9 +4772,14 @@
       const params = new URLSearchParams();
       if (STATE.audit.pad) params.set('pad', STATE.audit.pad);
       if (STATE.audit.well) params.set('well', STATE.audit.well);
+      if (STATE.audit.rknbk) params.set('rknbk', '1');
       const query = params.toString();
       const data = await api('/api/audit' + (query ? '?' + query : ''), undefined, 'GET', { signal: controller.signal });
       if (auditController !== controller) return;
+      STATE.audit.rknbk = data && typeof data.rknbk === 'boolean'
+        ? Boolean(data.rknbk)
+        : Boolean(el('auditRknbk').checked);
+      el('auditRknbk').checked = STATE.audit.rknbk;
       STATE.audit.wells = data && Array.isArray(data.wells) ? data.wells : [];
       STATE.audit.options = data && Array.isArray(data.options) && data.options.length
         ? data.options
@@ -3291,7 +4820,7 @@
   function buildAuditMessage() {
     const wells = STATE.audit.wells || [];
     if (!wells.length) return '';
-    const lines = ['Аудит рейсов: замечания по комплектности', ''];
+    const lines = ['Аудит рейсов: замечания по комплектности' + (STATE.audit.rknbk ? ' (РКНБК)' : ''), ''];
     let issues = 0;
     wells.forEach((well) => {
       const wellLines = [];
@@ -3415,6 +4944,36 @@
   el('reloadBtn').addEventListener('click', reloadRules);
   el('outlookBtn').addEventListener('click', fetchOutlook);
 
+  el('rulesSearch').addEventListener('input', renderRules);
+  el('addRuleBtn').addEventListener('click', () => openRuleModal());
+  el('rulesTableBody').addEventListener('click', (event) => {
+    const up = event.target.closest('[data-rule-up]');
+    if (up) {
+      moveRule(Number(up.dataset.ruleUp), -1);
+      return;
+    }
+    const down = event.target.closest('[data-rule-down]');
+    if (down) {
+      moveRule(Number(down.dataset.ruleDown), 1);
+      return;
+    }
+    const edit = event.target.closest('[data-rule-edit]');
+    if (edit) {
+      openRuleModal(Number(edit.dataset.ruleEdit));
+      return;
+    }
+    const remove = event.target.closest('[data-rule-delete]');
+    if (remove) deleteRule(Number(remove.dataset.ruleDelete));
+  });
+
+  el('ruleModalClose').addEventListener('click', closeRuleModal);
+  el('ruleModalCancel').addEventListener('click', closeRuleModal);
+  el('ruleModalSave').addEventListener('click', saveRule);
+  el('ruleDelete').addEventListener('change', syncRuleModalState);
+  el('ruleModal').addEventListener('click', (event) => {
+    if (event.target === el('ruleModal')) closeRuleModal();
+  });
+
   el('auditRefreshBtn').addEventListener('click', () => loadAudit(false));
   el('auditCopyBtn').addEventListener('click', copyAuditNotes);
   el('auditPad').addEventListener('change', (event) => {
@@ -3426,9 +4985,60 @@
     STATE.audit.well = event.target.value;
     loadAudit(false);
   });
+  el('auditRknbk').addEventListener('change', (event) => {
+    STATE.audit.rknbk = Boolean(event.target.checked);
+    try { localStorage.setItem('bs-audit-rknbk', STATE.audit.rknbk ? '1' : '0'); } catch (err) { /* storage may be disabled */ }
+    renderAudit();
+    if (el('baseRoot').value.trim() || STATE.audit.loaded) loadAudit(false);
+  });
 
-  el('exportQueueBtn').addEventListener('click', () => exportCsv('queue'));
-  el('exportJournalBtn').addEventListener('click', () => exportCsv('journal'));
+  el('devFeedbackToggle').addEventListener('click', () => setInspectMode(!STATE.feedback.inspect));
+  el('feedbackListBtn').addEventListener('click', openFeedbackModal);
+  el('feedbackCancel').addEventListener('click', hideFeedbackPopover);
+  el('feedbackClose').addEventListener('click', hideFeedbackPopover);
+  el('feedbackSave').addEventListener('click', saveFeedbackNote);
+  document.querySelectorAll('#feedbackPopover [data-fb-kind]').forEach((button) => {
+    button.addEventListener('click', () => syncFeedbackKind(button.dataset.fbKind));
+  });
+
+  el('feedbackModalClose').addEventListener('click', closeFeedbackModal);
+  el('feedbackModal').addEventListener('click', (event) => {
+    if (event.target === el('feedbackModal')) closeFeedbackModal();
+  });
+  document.querySelectorAll('#feedbackModal [data-fb-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      STATE.feedback.filter = button.dataset.fbFilter;
+      renderFeedback();
+    });
+  });
+  document.querySelectorAll('#feedbackModal [data-fb-kind-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      STATE.feedback.kindFilter = button.dataset.fbKindFilter;
+      renderFeedback();
+    });
+  });
+  el('feedbackBody').addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-fb-toggle]');
+    if (toggle) {
+      toggleFeedbackStatus(toggle.dataset.fbToggle);
+      return;
+    }
+    const edit = event.target.closest('[data-fb-edit]');
+    if (edit) {
+      editFeedbackNote(edit.dataset.fbEdit);
+      return;
+    }
+    const remove = event.target.closest('[data-fb-remove]');
+    if (remove) removeFeedbackNote(remove.dataset.fbRemove);
+  });
+  el('feedbackCopySpec').addEventListener('click', copyFeedbackSpec);
+  el('feedbackDownloadSpec').addEventListener('click', downloadFeedbackSpec);
+
+  document.addEventListener('mouseover', onInspectOver, true);
+  document.addEventListener('mouseout', onInspectOut, true);
+  document.addEventListener('click', onInspectClick, true);
+
+  el('exportQueueBtn').addEventListener('click', () => exportCsv('queue'));  el('exportJournalBtn').addEventListener('click', () => exportCsv('journal'));
   el('copyLogBtn').addEventListener('click', copyLog);
 
   el('clearBtn').addEventListener('click', () => {
@@ -3456,12 +5066,26 @@
   el('quarantineClose').addEventListener('click', closeQuarantine);
   el('quarantineCancel').addEventListener('click', closeQuarantine);
   el('quarantineSubmit').addEventListener('click', submitQuarantine);
+  el('quarantineSaveRuleOnly').addEventListener('click', saveQuarantineRuleOnly);
   el('quarantineWell').addEventListener('change', updateQuarantineSubmit);
-  el('quarantineRule').addEventListener('change', updateQuarantineSubmit);
+  el('quarantineRule').addEventListener('change', syncQuarantineWellState);
   el('quarantineAddKeyword').addEventListener('change', (event) => {
     el('quarantineKeyword').disabled = !event.target.checked;
     if (event.target.checked) el('quarantineKeyword').focus();
   });
+  document.querySelectorAll('#quarantineModal [data-qmode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      STATE.quarantineMode = button.dataset.qmode;
+      syncQuarantineMode();
+      if (STATE.quarantineMode === 'create') el('qNewRuleName').focus();
+    });
+  });
+  ['qNewRuleName', 'qNewRuleFolder', 'qNewRuleKeywords', 'qNewRuleExtensions']
+    .forEach((id) => el(id).addEventListener('input', updateQuarantineSubmit));
+  ['qNewRuleRun', 'qNewRuleAutoNum', 'qNewRuleOverwrite', 'qNewRuleSection']
+    .forEach((id) => el(id).addEventListener('change', updateQuarantineSubmit));
+  el('qNewRulePosition').addEventListener('change', updateQuarantineSubmit);
+  el('qNewRuleDelete').addEventListener('change', syncQuarantineWellState);
   el('quarantineModal').addEventListener('click', (event) => {
     if (event.target === el('quarantineModal')) closeQuarantine();
   });
@@ -3478,11 +5102,25 @@
   }
 
   document.addEventListener('keydown', (event) => {
+    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.code === 'KeyC' || event.key === 'c' || event.key === 'C')) {
+      event.preventDefault();
+      setInspectMode(!STATE.feedback.inspect);
+      return;
+    }
     if (event.key === 'Escape') {
+      if (!el('feedbackPopover').hidden) { hideFeedbackPopover(); return; }
+      if (STATE.feedback.inspect) { setInspectMode(false); return; }
+      if (!el('feedbackModal').hidden) { closeFeedbackModal(); return; }
       if (!el('helpModal').hidden) { closeHelp(); return; }
       if (!el('detailModal').hidden) { closeDetail(); return; }
+      if (!el('ruleModal').hidden) { closeRuleModal(); return; }
       if (!el('quarantineModal').hidden) { closeQuarantine(); return; }
       if (el('globalSearch').value) { setSearch(''); el('globalSearch').focus(); }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !el('feedbackPopover').hidden) {
+      event.preventDefault();
+      saveFeedbackNote();
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -3501,14 +5139,24 @@
   /* ------------------------------------------------------------------ boot */
 
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  try {
+    STATE.audit.rknbk = localStorage.getItem('bs-audit-rknbk') === '1';
+  } catch (err) {
+    STATE.audit.rknbk = false;
+  }
+  el('auditRknbk').checked = STATE.audit.rknbk;
   updateKpiActive();
+  refreshRuleSubfolderSuggestions();
+  renderRules();
   renderQueue();
   renderJournal();
   renderAudit();
+  renderFeedback();
   updateTopbar();
 
   window.addEventListener('DOMContentLoaded', () => {
     loadState(false);
+    loadFeedbackNotes(true);
   });
 
   window.addEventListener('beforeunload', () => {

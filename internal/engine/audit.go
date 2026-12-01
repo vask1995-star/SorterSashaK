@@ -28,6 +28,7 @@ type AuditItem struct {
 type RunAudit struct {
 	Run      string      `json:"run"`
 	Section  string      `json:"section"`
+	RKNBK    bool        `json:"rknbk,omitempty"`
 	Required int         `json:"required"`
 	Found    int         `json:"found"`
 	Items    []AuditItem `json:"items"`
@@ -38,9 +39,15 @@ type WellAudit struct {
 	Pad       string      `json:"pad"`
 	Well      string      `json:"well"`
 	Section   string      `json:"section"`
+	RKNBK     bool        `json:"rknbk,omitempty"`
 	Runs      []string    `json:"runs"`
 	Cards     []RunAudit  `json:"cards"`
 	WellItems []AuditItem `json:"well_items"`
+}
+
+// AuditOptions tunes the checklist evaluation for a special mode.
+type AuditOptions struct {
+	RKNBK bool
 }
 
 // AuditTarget identifies a well directory selected for auditing.
@@ -52,19 +59,24 @@ type AuditTarget struct {
 
 // AuditWellRuns builds a checklist report for one well directory.
 func AuditWellRuns(wellDir, wellID string, queueFiles []string) WellAudit {
-	return AuditWellRunsContext(context.Background(), wellDir, wellID, queueFiles)
+	return AuditWellRunsWithOptions(context.Background(), wellDir, wellID, queueFiles, AuditOptions{})
 }
 
 // AuditWellRunsContext builds a checklist report while checking ctx between directories.
 func AuditWellRunsContext(ctx context.Context, wellDir, wellID string, queueFiles []string) WellAudit {
+	return AuditWellRunsWithOptions(ctx, wellDir, wellID, queueFiles, AuditOptions{})
+}
+
+// AuditWellRunsWithOptions builds a checklist report honoring the audit mode.
+func AuditWellRunsWithOptions(ctx context.Context, wellDir, wellID string, queueFiles []string, opts AuditOptions) WellAudit {
 	files := scanWellFilesContext(ctx, wellDir)
 	queueFiles = filterQueueForWell(queueFiles, wellID)
 	section := detectSection(files)
 	runSections := detectRunSections(files)
 	runs := detectRuns(files)
-	audit := WellAudit{Pad: padOfWell(wellID), Well: wellID, Section: section, Runs: runs}
+	audit := WellAudit{Pad: padOfWell(wellID), Well: wellID, Section: section, RKNBK: opts.RKNBK, Runs: runs}
 	for _, run := range runs {
-		audit.Cards = append(audit.Cards, auditRun(run, section, files, queueFiles, runSections))
+		audit.Cards = append(audit.Cards, auditRun(run, section, files, queueFiles, runSections, opts))
 	}
 	for _, spec := range auditWellItems {
 		audit.WellItems = append(audit.WellItems, evaluateItem(spec, "", section, files, queueFiles, runSections))
@@ -72,9 +84,12 @@ func AuditWellRunsContext(ctx context.Context, wellDir, wellID string, queueFile
 	return audit
 }
 
-func auditRun(run, section string, files []wellFile, queue []string, runSections map[string]string) RunAudit {
-	card := RunAudit{Run: run, Section: section}
+func auditRun(run, section string, files []wellFile, queue []string, runSections map[string]string, opts AuditOptions) RunAudit {
+	card := RunAudit{Run: run, Section: section, RKNBK: opts.RKNBK}
 	for _, spec := range auditChecklistItems {
+		if opts.RKNBK && spec.ExcludeRKNBK {
+			continue
+		}
 		item := evaluateItem(spec, run, section, files, queue, runSections)
 		if item.Required {
 			card.Required++
