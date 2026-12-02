@@ -1435,6 +1435,57 @@
   }
 
   .audit-card.is-rknbk { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .audit-card.is-suggested-rknbk { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+
+  .audit-rknbk-suggest {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
+    background: var(--warn-soft);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .audit-rknbk-suggest:hover { filter: brightness(1.06); }
+
+  .audit-delta {
+    margin: 12px 24px 0;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 12px;
+  }
+
+  .audit-delta-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .audit-delta-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .audit-delta-list {
+    margin-top: 8px;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
 
   .audit-card-head {
     display: flex;
@@ -2716,7 +2767,7 @@
     ruleEditIndex: null,
     detailPath: '',
     seq: 0,
-    audit: { wells: [], options: [], pad: '', well: '', at: null, loaded: false, loading: false, rknbk: false },
+    audit: { wells: [], options: [], pad: '', well: '', at: null, loaded: false, loading: false, rknbk: false, delta: null },
     feedback: { notes: [], filter: 'open', kindFilter: 'all', draftKind: 'fix', inspect: false, target: null, loaded: false },
   };
 
@@ -4654,10 +4705,19 @@
     const section = card.section ? 'секция ' + escapeHtml(card.section) + ' мм' : 'секция не определена';
     const cardRknbk = Boolean(card.rknbk);
     const globalRknbk = Boolean(STATE.audit.rknbk);
-    return '<article class="audit-card' + (cardRknbk ? ' is-rknbk' : '') + '">' +
+    const suggestedRknbk = !cardRknbk && !globalRknbk && Boolean(card.suggested_rknbk);
+    const articleClass = 'audit-card' + (cardRknbk ? ' is-rknbk' : '') + (suggestedRknbk ? ' is-suggested-rknbk' : '');
+    const suggestButton = suggestedRknbk
+      ? '<button type="button" class="audit-rknbk-suggest" data-audit-apply-rknbk="1" data-well="' +
+          escapeHtml(wellId || '') + '" data-run="' + escapeHtml(card.run || '') + '" title="' +
+          escapeHtml(card.rknbk_suggestion_reason || 'Похоже на роторный рейс (нет MWD/инклинометрии)') +
+          '">Похоже на РКНБК · Включить</button>'
+      : '';
+    return '<article class="' + articleClass + '">' +
       '<div class="audit-card-head">' +
         '<div class="audit-run">Рейс ' + escapeHtml(card.run) + '<small>' + section + '</small></div>' +
         '<div class="audit-card-right">' +
+          suggestButton +
           '<label class="switch audit-run-rknbk" title="Упрощённый режим РКНБК для этого рейса: не требуются Performance report, Survey (Deviation), CL-RUS-BUR-SD-MWD402 и JSA-RUS-BUR-SD-003 Radiation">' +
             '<input type="checkbox" data-audit-run-rknbk="1" data-well="' + escapeHtml(wellId || '') + '" data-run="' + escapeHtml(card.run || '') + '"' +
               (cardRknbk ? ' checked' : '') + (globalRknbk ? ' disabled' : '') + '>' +
@@ -4761,7 +4821,38 @@
       '<span class="badge neutral">Рейсов: ' + runs + '</span>' +
       '<span class="badge ' + (missing ? 'err' : 'ok') + '">Не хватает: ' + missing + '</span>' +
       '<span class="badge ' + (queued ? 'warn' : 'neutral') + '">В очереди: ' + queued + '</span>';
-    body.innerHTML = wells.map(auditWellHtml).join('');
+
+    let deltaHtml = '';
+    const delta = STATE.audit.delta;
+    if (delta && delta.prev_checked_at) {
+      const prevRaw = String(delta.prev_checked_at);
+      const prevDate = new Date(prevRaw);
+      const prevLabel = Number.isNaN(prevDate.getTime()) ? prevRaw : prevDate.toLocaleString('ru-RU');
+      const resolved = Array.isArray(delta.resolved) ? delta.resolved : [];
+      const added = Array.isArray(delta.added) ? delta.added : [];
+      const badges =
+        '<span class="badge ' + (resolved.length ? 'ok' : 'neutral') + '">Дослано / в очереди: +' + resolved.length + '</span>' +
+        '<span class="badge ' + (added.length ? 'err' : 'neutral') + '">Новых замечаний: ' + added.length + '</span>';
+      let list = '';
+      if (resolved.length || added.length) {
+        const rows = resolved.concat(added).map((item) => {
+          const parts = [];
+          if (item.run) parts.push('Рейс ' + item.run);
+          if (item.well) parts.push('Скв. ' + item.well);
+          const prefix = parts.length ? parts.join(' / ') + ' — ' : '';
+          return '<li>' + escapeHtml(prefix + (item.label || item.key || '')) + '</li>';
+        }).join('');
+        list = '<details><summary>Изменения: ' + (resolved.length + added.length) + '</summary>' +
+          '<ul class="audit-delta-list">' + rows + '</ul></details>';
+      }
+      deltaHtml = '<div class="audit-delta">' +
+        '<div class="audit-delta-head">' +
+          '<span>С прошлой проверки: ' + escapeHtml(prevLabel) + '</span>' +
+          '<span class="audit-delta-badges">' + badges + '</span>' +
+        '</div>' + list +
+      '</div>';
+    }
+    body.innerHTML = deltaHtml + wells.map(auditWellHtml).join('');
     el('auditFootMeta').textContent = 'Скважин: ' + wells.length + ' · рейсов: ' + runs + ' · ' + checklist;
   }
 
@@ -4840,6 +4931,7 @@
       if (!STATE.audit.well && STATE.audit.wells.length) STATE.audit.well = STATE.audit.wells[0].well || '';
       STATE.audit.at = new Date();
       STATE.audit.loaded = true;
+      STATE.audit.delta = data && data.delta ? data.delta : null;
       syncAuditSelectors();
       renderAudit();
       setFreshness('auditFreshness', STATE.audit.at);
@@ -5057,6 +5149,21 @@
     } catch (err) {
       input.checked = !checked;
       input.disabled = false;
+      showToast(err.message, 'error', 4200);
+    }
+  });
+  el('auditBody').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-audit-apply-rknbk]');
+    if (!button) return;
+    const well = button.dataset.well || '';
+    const run = button.dataset.run || '';
+    button.disabled = true;
+    try {
+      await api('/api/audit/rknbk', { well: well, run: run, rknbk: true }, 'POST');
+      logLine('OK', 'Рейс ' + run + ': режим РКНБК включён (подсказка)', 'скв. ' + well);
+      await loadAudit(true);
+    } catch (err) {
+      button.disabled = false;
       showToast(err.message, 'error', 4200);
     }
   });

@@ -29,6 +29,7 @@ type auditResponse struct {
 	ElapsedMS   int64                `json:"elapsed_ms"`
 	RKNBK       bool                 `json:"rknbk"`
 	Log         []auditLogEntry      `json:"log"`
+	Delta       *AuditDelta          `json:"delta,omitempty"`
 }
 
 // parseBoolQuery treats 1, true, yes and on as enabled, case-insensitively.
@@ -133,10 +134,13 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 
 	elapsed := time.Since(started)
 	log.Printf("INFO audit done wells=%d elapsed=%s", len(wells), elapsed)
+	nowStr := time.Now().Format(time.RFC3339)
+	delta := s.recordAndCompareAuditHistory(wells, nowStr)
 	writeJSON(w, http.StatusOK, auditResponse{
 		Wells:       wells,
 		Options:     options,
-		GeneratedAt: time.Now().Format(time.RFC3339),
+		GeneratedAt: nowStr,
+		Delta:       delta,
 		ElapsedMS:   elapsed.Milliseconds(),
 		RKNBK:       rknbk,
 		Log: []auditLogEntry{

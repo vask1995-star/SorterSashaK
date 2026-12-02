@@ -26,12 +26,14 @@ type AuditItem struct {
 
 // RunAudit groups the checklist of one detected run.
 type RunAudit struct {
-	Run      string      `json:"run"`
-	Section  string      `json:"section"`
-	RKNBK    bool        `json:"rknbk,omitempty"`
-	Required int         `json:"required"`
-	Found    int         `json:"found"`
-	Items    []AuditItem `json:"items"`
+	Run                   string      `json:"run"`
+	Section               string      `json:"section"`
+	RKNBK                 bool        `json:"rknbk,omitempty"`
+	SuggestedRKNBK        bool        `json:"suggested_rknbk,omitempty"`
+	RKNBKSuggestionReason string      `json:"rknbk_suggestion_reason,omitempty"`
+	Required              int         `json:"required"`
+	Found                 int         `json:"found"`
+	Items                 []AuditItem `json:"items"`
 }
 
 // WellAudit is the full completeness report for one well.
@@ -112,6 +114,7 @@ func auditRun(run, section string, files []wellFile, queue []string, runSections
 		}
 		card.Items = append(card.Items, item)
 	}
+	applyRKNBKSuggestion(&card, files, opts)
 	return card
 }
 
