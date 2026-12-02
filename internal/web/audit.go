@@ -50,6 +50,10 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	pad := strings.TrimSpace(r.URL.Query().Get("pad"))
 	well := strings.TrimSpace(r.URL.Query().Get("well"))
 	rknbk := parseBoolQuery(r.URL.Query().Get("rknbk"))
+	queryRuns := []string{}
+	if raw := strings.TrimSpace(r.URL.Query().Get("rknbk_runs")); raw != "" {
+		queryRuns = strings.Split(raw, ",")
+	}
 	started := time.Now()
 
 	s.mu.Lock()
@@ -57,7 +61,11 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	queueDir := s.settings.LastIncomingDir
 	needDiscover := len(s.dispatcher.WellsMap) == 0
 	rulesSnap := cloneRules(s.dispatcher.Rules)
+	persistedRKNBK, rknbkErr := s.loadAuditRKNBKLocked()
 	s.mu.Unlock()
+	if rknbkErr != nil {
+		log.Printf("WARN audit rknbk state: %v", rknbkErr)
+	}
 
 	if root == "" {
 		log.Printf("ERROR audit: %v", errAuditRoot)
@@ -99,7 +107,10 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			wells = append(wells, engine.AuditWellRunsWithOptions(ctx, target.Dir, target.Well, queue,
-				engine.AuditOptions{RKNBK: rknbk}))
+				engine.AuditOptions{
+					RKNBK:     rknbk,
+					RKNBKRuns: resolveAuditRKNBKRuns(persistedRKNBK, target.Well, queryRuns),
+				}))
 		}
 		if ctx.Err() != nil {
 			return

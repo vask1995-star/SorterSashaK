@@ -28,6 +28,7 @@ type Server struct {
 	settingsPath string
 	lastRunPath  string
 	feedbackPath string
+	rknbkPath    string
 	csrfToken    string
 	settings     *models.AppSettings
 	rulesCount   int
@@ -46,6 +47,7 @@ func newAt(dir string) (*Server, error) {
 		settingsPath: filepath.Join(dir, "settings.json"),
 		lastRunPath:  filepath.Join(dir, "last_run.json"),
 		feedbackPath: filepath.Join(dir, feedbackFile),
+		rknbkPath:    filepath.Join(dir, auditRKNBKFile),
 		csrfToken:    newCSRFToken(),
 		shutdown:     make(chan struct{}),
 	}
@@ -76,6 +78,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/browse", s.handleBrowse)
 	mux.HandleFunc("/api/run", s.handleRun)
 	mux.HandleFunc("/api/audit", s.handleAudit)
+	mux.HandleFunc("/api/audit/rknbk", s.handleAuditRKNBK)
 	mux.HandleFunc("/api/outlook/fetch", s.handleOutlookFetch)
 	mux.HandleFunc("/api/undo", s.handleUndo)
 	mux.HandleFunc("/api/rules", s.handleRulesCollection)

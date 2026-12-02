@@ -95,6 +95,43 @@ func TestAuditRKNBKOFFKeepsAllItems(t *testing.T) {
 	}
 }
 
+// TestAuditRKNBKPerRun verifies that only the selected run uses РКНБК mode.
+func TestAuditRKNBKPerRun(t *testing.T) {
+	wellDir := t.TempDir()
+	writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash("400_Perform Services/01 DD/04 Actual BHA")),
+		"КНБК_220.7mm.xlsx", "payload")
+	for _, run := range []string{"400", "500"} {
+		writeFileForTest(t, filepath.Join(wellDir, filepath.FromSlash(auditChecklist+"/"+run)),
+			"CL-RUS-BUR-SD-DD401.pdf", "payload")
+	}
+
+	audit := AuditWellRunsWithOptions(context.Background(), wellDir, "154-05", nil,
+		AuditOptions{RKNBKRuns: map[string]bool{"400": true}})
+	if audit.RKNBK {
+		t.Error("WellAudit.RKNBK = true, want false for per-run mode")
+	}
+
+	rknbkCard := auditCard(t, audit, "400")
+	if !rknbkCard.RKNBK {
+		t.Error("run 400 RKNBK = false, want true")
+	}
+	assertExcludedKeys(t, rknbkCard)
+
+	fullCard := auditCard(t, audit, "500")
+	if fullCard.RKNBK {
+		t.Error("run 500 RKNBK = true, want false")
+	}
+	if len(fullCard.Items) <= len(rknbkCard.Items) || fullCard.Required <= rknbkCard.Required {
+		t.Errorf("run 500 must keep the full checklist: items=%d/%d required=%d/%d",
+			len(fullCard.Items), len(rknbkCard.Items), fullCard.Required, rknbkCard.Required)
+	}
+	for _, key := range rknbkExcludedKeys {
+		if item := auditItem(fullCard, key); item.Key != key {
+			t.Errorf("%s missing from the full run 500 checklist", key)
+		}
+	}
+}
+
 func assertExcludedKeys(t *testing.T, card RunAudit) {
 	t.Helper()
 	keys := make(map[string]bool, len(card.Items))

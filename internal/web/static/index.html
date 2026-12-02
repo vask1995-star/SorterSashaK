@@ -1346,6 +1346,28 @@
   .audit-rknbk:hover { border-color: var(--line-strong); color: var(--text); }
   .audit-rknbk input:checked + span { color: var(--text); font-weight: 500; }
 
+  .audit-run-rknbk {
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+
+  .audit-run-rknbk input:checked + span { color: var(--text); font-weight: 500; }
+
+  .audit-run-rknbk:has(input:checked) {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  }
+
+  .audit-run-rknbk:has(input:disabled) { opacity: 0.65; cursor: not-allowed; }
+
   .audit-loading {
     display: flex;
     align-items: center;
@@ -1412,14 +1434,25 @@
     overflow: hidden;
   }
 
+  .audit-card.is-rknbk { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+
   .audit-card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 13px 15px 11px;
     border-bottom: 1px solid var(--line);
     background: var(--surface);
+  }
+
+  .audit-card-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .audit-run { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
@@ -2238,9 +2271,9 @@
               <label class="audit-select">Скважина
                 <select id="auditWell" aria-label="Фильтр по скважине"></select>
               </label>
-              <label class="switch audit-rknbk" title="Для РКНБК не требуются Performance report, Survey (Deviation), CL-RUS-BUR-SD-MWD402 и JSA-RUS-BUR-SD-003 Radiation">
+              <label class="switch audit-rknbk" title="Упрощённый режим РКНБК для всех рейсов сразу (для отдельного роторного рейса поставьте галочку прямо в его карточке)">
                 <input type="checkbox" id="auditRknbk">
-                <span>РКНБК</span>
+                <span>Все РКНБК</span>
               </label>
               <button class="btn" id="auditRefreshBtn" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4610,7 +4643,7 @@
     '</div>';
   }
 
-  function auditCardHtml(card) {
+  function auditCardHtml(card, wellId) {
     const items = Array.isArray(card.items) ? card.items : [];
     const missing = items.filter((item) => item.required && String(item.status) === 'MISSING').length;
     const queued = items.filter((item) => String(item.status) === 'IN_QUEUE').length;
@@ -4619,10 +4652,19 @@
     const percent = required ? Math.round(found / required * 100) : 100;
     const tone = missing ? 'err' : (queued ? 'warn' : '');
     const section = card.section ? 'секция ' + escapeHtml(card.section) + ' мм' : 'секция не определена';
-    return '<article class="audit-card">' +
+    const cardRknbk = Boolean(card.rknbk);
+    const globalRknbk = Boolean(STATE.audit.rknbk);
+    return '<article class="audit-card' + (cardRknbk ? ' is-rknbk' : '') + '">' +
       '<div class="audit-card-head">' +
         '<div class="audit-run">Рейс ' + escapeHtml(card.run) + '<small>' + section + '</small></div>' +
-        '<span class="audit-score"><b>' + found + ' / ' + required + '</b> обязательных</span>' +
+        '<div class="audit-card-right">' +
+          '<label class="switch audit-run-rknbk" title="Упрощённый режим РКНБК для этого рейса: не требуются Performance report, Survey (Deviation), CL-RUS-BUR-SD-MWD402 и JSA-RUS-BUR-SD-003 Radiation">' +
+            '<input type="checkbox" data-audit-run-rknbk="1" data-well="' + escapeHtml(wellId || '') + '" data-run="' + escapeHtml(card.run || '') + '"' +
+              (cardRknbk ? ' checked' : '') + (globalRknbk ? ' disabled' : '') + '>' +
+            '<span>РКНБК</span>' +
+          '</label>' +
+          '<span class="audit-score"><b>' + found + ' / ' + required + '</b> обязательных</span>' +
+        '</div>' +
       '</div>' +
       '<div class="audit-progress"><span class="' + tone + '" style="width:' + percent + '%"></span></div>' +
       '<div class="audit-items">' + items.map(auditItemRow).join('') + '</div>' +
@@ -4641,7 +4683,7 @@
     });
     const runs = (well.runs || []).join(', ');
     const section = well.section ? 'Секция ' + escapeHtml(well.section) + ' мм' : 'Секция не определена';
-    let body = cards.map(auditCardHtml).join('');
+    let body = cards.map((card) => auditCardHtml(card, well.well)).join('');
     if (!cards.length) {
       body = '<div class="empty"><div class="empty-title">Рейсы не найдены</div><div class="empty-sub">В папке скважины нет номеров рейсов или папок вида 400.</div></div>';
     }
@@ -4667,7 +4709,15 @@
     const summary = el('auditSummary');
     const wells = STATE.audit.wells || [];
     const rknbk = Boolean(STATE.audit.rknbk);
-    const checklist = rknbk ? '13 пунктов чек-листа (РКНБК)' : '17 пунктов чек-листа';
+    let rknbkRuns = 0;
+    wells.forEach((well) => {
+      (well.cards || []).forEach((card) => {
+        if (card.rknbk === true) rknbkRuns += 1;
+      });
+    });
+    const checklist = rknbk
+      ? '13 пунктов чек-листа (РКНБК)'
+      : (rknbkRuns > 0 ? '17 / 13 пунктов (РКНБК: ' + rknbkRuns + ')' : '17 пунктов чек-листа');
     if (!STATE.audit.loaded) {
       summary.innerHTML = '<span class="badge neutral">Аудит ещё не запускался</span>' +
         (rknbk ? '<span class="badge info">РКНБК</span>' : '');
@@ -4704,7 +4754,9 @@
     });
 
     summary.innerHTML =
-      (rknbk ? '<span class="badge info">РКНБК</span>' : '') +
+      (rknbk
+        ? '<span class="badge info">Все РКНБК</span>'
+        : (rknbkRuns > 0 ? '<span class="badge info">РКНБК: ' + rknbkRuns + ' рейс.</span>' : '')) +
       '<span class="badge info">Скважин: ' + wells.length + '</span>' +
       '<span class="badge neutral">Рейсов: ' + runs + '</span>' +
       '<span class="badge ' + (missing ? 'err' : 'ok') + '">Не хватает: ' + missing + '</span>' +
@@ -4827,7 +4879,7 @@
       (well.cards || []).forEach((card) => {
         const missing = (card.items || []).filter((item) => item.required && String(item.status) === 'MISSING');
         if (!missing.length) return;
-        wellLines.push('  Рейс ' + card.run + ': отсутствует ' + missing.length + ' из ' + card.required + ' обязательных:');
+        wellLines.push('  Рейс ' + card.run + (card.rknbk ? ' (РКНБК)' : '') + ': отсутствует ' + missing.length + ' из ' + card.required + ' обязательных:');
         missing.forEach((item) => wellLines.push('    • ' + item.label + ' — ' + item.subfolder));
       });
       (well.well_items || []).forEach((item) => {
@@ -4990,6 +5042,23 @@
     try { localStorage.setItem('bs-audit-rknbk', STATE.audit.rknbk ? '1' : '0'); } catch (err) { /* storage may be disabled */ }
     renderAudit();
     if (el('baseRoot').value.trim() || STATE.audit.loaded) loadAudit(false);
+  });
+  el('auditBody').addEventListener('change', async (event) => {
+    const input = event.target.closest('[data-audit-run-rknbk]');
+    if (!input) return;
+    const well = input.dataset.well || '';
+    const run = input.dataset.run || '';
+    const checked = Boolean(input.checked);
+    input.disabled = true;
+    try {
+      await api('/api/audit/rknbk', { well: well, run: run, rknbk: checked }, 'POST');
+      logLine('OK', 'Рейс ' + run + ': режим РКНБК ' + (checked ? 'включён' : 'выключен'), 'скв. ' + well);
+      await loadAudit(true);
+    } catch (err) {
+      input.checked = !checked;
+      input.disabled = false;
+      showToast(err.message, 'error', 4200);
+    }
   });
 
   el('devFeedbackToggle').addEventListener('click', () => setInspectMode(!STATE.feedback.inspect));

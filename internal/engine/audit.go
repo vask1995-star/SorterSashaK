@@ -47,7 +47,19 @@ type WellAudit struct {
 
 // AuditOptions tunes the checklist evaluation for a special mode.
 type AuditOptions struct {
-	RKNBK bool
+	RKNBK     bool
+	RKNBKRuns map[string]bool
+}
+
+// isRunRKNBK reports whether a specific run uses the РКНБК checklist.
+func isRunRKNBK(opts AuditOptions, run string) bool {
+	if opts.RKNBK {
+		return true
+	}
+	if opts.RKNBKRuns[run] {
+		return true
+	}
+	return opts.RKNBKRuns[strings.TrimSpace(run)]
 }
 
 // AuditTarget identifies a well directory selected for auditing.
@@ -85,9 +97,10 @@ func AuditWellRunsWithOptions(ctx context.Context, wellDir, wellID string, queue
 }
 
 func auditRun(run, section string, files []wellFile, queue []string, runSections map[string]string, opts AuditOptions) RunAudit {
-	card := RunAudit{Run: run, Section: section, RKNBK: opts.RKNBK}
+	runRKNBK := isRunRKNBK(opts, run)
+	card := RunAudit{Run: run, Section: section, RKNBK: runRKNBK}
 	for _, spec := range auditChecklistItems {
-		if opts.RKNBK && spec.ExcludeRKNBK {
+		if runRKNBK && spec.ExcludeRKNBK {
 			continue
 		}
 		item := evaluateItem(spec, run, section, files, queue, runSections)
